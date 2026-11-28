@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { SignerRelation } from "@/types/database"
 
+const localDemo = process.env.NEXT_PUBLIC_NEX_ART_LOCAL_DEMO === "1"
+
 export function SignForm({
   token,
   patientName,
@@ -81,7 +83,7 @@ export function SignForm({
 
     setPending(true)
     try {
-      const gps = await readGps()
+      const gps = localDemo ? null : await readGps()
       const response = await fetch(`/api/trips/${token}/sign`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -191,9 +193,11 @@ export function SignForm({
       >
         {pending ? "Confirmando…" : "Confirmar y finalizar viaje"}
       </Button>
-      <p className="text-xs leading-5 text-neutral-500">
-        Al confirmar pedimos la ubicación del celular. Si la denegás, el viaje igual se firma.
-      </p>
+      {!localDemo && (
+        <p className="text-xs leading-5 text-neutral-500">
+          Al confirmar pedimos la ubicación del celular. Si la denegás, el viaje igual se firma.
+        </p>
+      )}
     </div>
   )
 }

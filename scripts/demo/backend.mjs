@@ -12,7 +12,7 @@ const binaryTypes = {
   pdf: "application/pdf",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
-const queryParameters = new Set(["select", "order", "limit", "offset", "or"]);
+const queryParameters = new Set(["select", "columns", "order", "limit", "offset", "or"]);
 
 function json(response, status, value, headers = {}) {
   response.writeHead(status, { "content-type": "application/json", ...headers });
@@ -135,12 +135,12 @@ async function rest(request, response, url, table, tables) {
   });
 }
 
-export async function startBackend() {
+export async function startBackend(template) {
   const signingKey = randomBytes(32);
   const accessToken = randomBytes(32).toString("hex");
   const refreshToken = randomBytes(32).toString("hex");
   const tables = makeTables();
-  const objects = new Map([[`art-templates/${TEMPLATE_PATH}`, await makeTemplate()]]);
+  const objects = new Map([[`art-templates/${TEMPLATE_PATH}`, template ?? await makeTemplate()]]);
   const sign = (path, expires) => createHmac("sha256", signingKey).update(`${path}:${expires}`).digest("hex");
   const session = () => ({
     access_token: accessToken, refresh_token: refreshToken, token_type: "bearer",

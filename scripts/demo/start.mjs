@@ -1,10 +1,16 @@
 import { spawn } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { parseArgs } from "node:util";
+import { PDFDocument } from "pdf-lib";
 import { startBackend } from "./backend.mjs";
 import { ANON_KEY, API_URL, APP_PORT, APP_URL, EMAIL, HOST, PASSWORD, SERVICE_KEY, WEBHOOK_SECRET } from "./config.mjs";
 
 const require = createRequire(import.meta.url);
 const next = require.resolve("next/dist/bin/next");
+const { values } = parseArgs({ options: { voucher: { type: "string" } } });
+const template = values.voucher ? await readFile(values.voucher) : undefined;
+if (template) await PDFDocument.load(template);
 const env = {
   ...process.env,
   NEX_ART_LOCAL_DEMO: "1",
@@ -16,7 +22,7 @@ const env = {
   EMAIL_WEBHOOK_SECRET: WEBHOOK_SECRET,
 };
 
-const backend = await startBackend();
+const backend = await startBackend(template);
 let nextProcess;
 function runNext(args) {
   return new Promise((resolve, reject) => {

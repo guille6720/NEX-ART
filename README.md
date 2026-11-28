@@ -12,10 +12,12 @@ npm run demo
 Entrá al [panel de prueba](http://127.0.0.1:4327/admin/login) con `demo@nex-art.example` y `NexArt-Demo-2026`. La demo usa un servicio simulado de base de datos, sesión y archivos en tu computadora. Los datos nuevos se reinician al cerrar y volver a iniciar la demo.
 
 1. En **Cargar traslados**, elegí **ART de Ejemplo** y **Chofer de Ejemplo**. Cargá por ejemplo `Paciente Demo`, DNI `00000001`, siniestro `DEMO-001`, un origen y destino inventados y una fecha y hora.
-2. Pulsá **Crear traslado** y **Abrir firma**. Dibujá una firma de prueba y pulsá **Confirmar y finalizar viaje**. Podés denegar la ubicación. Abrí el PDF desde la pantalla de confirmación.
+2. Pulsá **Crear traslado** y **Abrir firma**. Dibujá una firma de prueba y pulsá **Confirmar y finalizar viaje**. Abrí el PDF desde la pantalla de confirmación.
 3. Volvé al panel y entrá en **Facturación**. Elegí el mes o un rango que incluya la fecha en que firmaste. **Descargar ZIP** incluye el PDF y `resumen.csv`.
 
 También podés cargar la [planilla de ejemplo](http://127.0.0.1:4328/traslados-demo.xlsx) desde la pestaña **Excel**. Para simular la recepción de correo, ejecutá `npm run demo:email` en otra terminal y abrí **Bandeja de email**. Con `npm run demo:email -- --revision` llega un correo incompleto para corregir en el panel.
+
+Si querés iniciar la demo con otro PDF base, usá `npm run demo -- --voucher "ruta/al/voucher.pdf"`. Usá una plantilla vacía con la misma disposición del voucher de tres ejemplares.
 
 ## Requisitos
 
