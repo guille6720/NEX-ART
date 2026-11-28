@@ -1,4 +1,5 @@
 import "server-only"
+import { createHash } from "node:crypto"
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib"
 import {
   DEFAULT_COORDINATES_CONFIG,
@@ -9,6 +10,12 @@ import {
 } from "@/lib/pdf/coordinates"
 import { APP_TIME_ZONE } from "@/lib/constants"
 import type { SignerRelation } from "@/types/database"
+
+// Identifica el voucher A4 con las dos barras impresas en cada ejemplar.
+const VOUCHER_WITH_PRINTED_DATE_SLASHES_SHA256 =
+  "69433c71072eb93f11b3a724018facb2d94f992f3c5b0581e29b2263f4ebada8"
+const PRINTED_DATE_CELL_CENTERS = [456, 501, 544]
+const PRINTED_DATE_FONT_SIZE = 9
 
 export type StampTripInput = {
   templateBytes: Uint8Array
@@ -51,10 +58,13 @@ export async function stampTripVoucher(input: StampTripInput) {
 
   const offsets = base.section_offsets?.length ? base.section_offsets : [0]
   const signatureImage = await pdf.embedPng(input.signaturePng)
+  const hasPrintedDateSlashes =
+    createHash("sha256").update(input.templateBytes).digest("hex") ===
+    VOUCHER_WITH_PRINTED_DATE_SLASHES_SHA256
 
   for (const offsetY of offsets) {
     const coords = withSectionOffset(base, offsetY)
-    stampSection(page, font, coords, input, signatureImage)
+    stampSection(page, font, coords, input, signatureImage, hasPrintedDateSlashes)
   }
 
   return pdf.save({ useObjectStreams: false })
@@ -66,6 +76,7 @@ function stampSection(
   coords: CoordinatesConfig,
   input: StampTripInput,
   signatureImage: Awaited<ReturnType<PDFDocument["embedPng"]>>,
+  hasPrintedDateSlashes: boolean,
 ) {
   const scheduled = splitArgentinaDateTime(input.scheduledAt)
   const signed = splitArgentinaDateTime(input.signedAt.toISOString())
@@ -76,17 +87,25 @@ function stampSection(
   drawField(page, font, coords.origin, sanitizePdfText(input.originAddress))
   drawField(page, font, coords.destination, sanitizePdfText(input.destinationAddress))
 
-  if (coords.time) {
-    drawField(page, font, coords.date, sanitizePdfText(scheduled.date))
-    drawField(page, font, coords.time, sanitizePdfText(scheduled.time))
+  if (hasPrintedDateSlashes && scheduled.dateParts) {
+    scheduled.dateParts.forEach((part, index) => {
+      const width = font.widthOfTextAtSize(part, PRINTED_DATE_FONT_SIZE)
+      drawField(page, font, {
+        x: PRINTED_DATE_CELL_CENTERS[index] - width / 2,
+        y: coords.date.y,
+        size: PRINTED_DATE_FONT_SIZE,
+      }, part)
+    })
   } else {
+    const dateText = coords.time ? scheduled.date : `${scheduled.date} ${scheduled.time}`.trim()
     drawField(
       page,
       font,
       coords.date,
-      sanitizePdfText(`${scheduled.date} ${scheduled.time}`.trim()),
+      sanitizePdfText(dateText),
     )
   }
+  if (coords.time) drawField(page, font, coords.time, sanitizePdfText(scheduled.time))
 
   const clarification =
     input.signerRelation === "titular"
@@ -261,8 +280,10 @@ function splitArgentinaDateTime(iso: string) {
   const read = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value ?? ""
 
+  const dateParts = [read("day"), read("month"), read("year")]
   return {
-    date: `${read("day")}/${read("month")}/${read("year")}`,
+    date: dateParts.join("/"),
+    dateParts,
     time: `${read("hour")}:${read("minute")}`,
   }
 }
