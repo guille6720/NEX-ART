@@ -1,0 +1,251 @@
+import Link from "next/link"
+import { AssignDriverSelect } from "@/components/admin/assign-driver-select"
+import { controlClassName, Field } from "@/components/admin/field"
+import { TripShareButtons } from "@/components/admin/trip-share-buttons"
+import { Badge } from "@/components/ui/badge"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { INTAKE_CHANNELS, TRIP_STATUSES } from "@/lib/constants"
+import { TRIP_PAGE_SIZE, parseTripFilters, tripFilterQuery } from "@/lib/admin/filters"
+import { INTAKE_CHANNEL_LABELS, TRIP_STATUS_LABELS } from "@/lib/admin/labels"
+import { requireUser } from "@/lib/admin/session"
+import { argentinaDayEndIso, argentinaDayStartIso, formatArgentina } from "@/lib/datetime"
+import { cn } from "cn"
+import type { TripStatus } from "@/types/database"
+
+export const metadata = {
+  title: "Traslados · Traslados ART",
+}
+
+const badgeVariant: Record<TripStatus, "outline" | "secondary" | "default" | "destructive"> = {
+  pendiente: "outline",
+  asignado: "secondary",
+  firmado: "default",
+  cancelado: "destructive",
+}
+
+export default async function TripsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const filters = parseTripFilters(await searchParams)
+  const { supabase } = await requireUser()
+  const fromIndex = (filters.page - 1) * TRIP_PAGE_SIZE
+
+  let query = supabase
+    .from("trips")
+    .select("*", { count: "exact" })
+    .order("scheduled_at", { ascending: false })
+
+  if (filters.status) query = query.eq("status", filters.status)
+  if (filters.canal) query = query.eq("canal_ingreso", filters.canal)
+  if (filters.artId) query = query.eq("art_id", filters.artId)
+  if (filters.q) {
+    const term = filters.q
+    query = query.or(
+      `patient_name.ilike.%${term}%,patient_dni.ilike.%${term}%,claim_number.ilike.%${term}%`,
+    )
+  }
+  const fromIso = filters.from ? argentinaDayStartIso(filters.from) : null
+  const toIso = filters.to ? argentinaDayEndIso(filters.to) : null
+  if (fromIso) query = query.gte("scheduled_at", fromIso)
+  if (toIso) query = query.lte("scheduled_at", toIso)
+
+  const [{ data: trips, error, count }, { data: arts }, { data: drivers }, counts] =
+    await Promise.all([
+      query.range(fromIndex, fromIndex + TRIP_PAGE_SIZE - 1),
+      supabase.from("arts").select("id, name").order("name"),
+      supabase.from("drivers").select("id, name, phone, active").order("name"),
+      Promise.all(
+        TRIP_STATUSES.map(async (status) => {
+          const result = await supabase
+            .from("trips")
+            .select("id", { count: "exact", head: true })
+            .eq("status", status)
+          return [status, result.count ?? 0] as const
+        }),
+      ),
+    ])
+
+  const artName = new Map((arts ?? []).map((art) => [art.id, art.name]))
+  const driverPhone = new Map((drivers ?? []).map((driver) => [driver.id, driver.phone]))
+  const total = count ?? 0
+  const pages = Math.max(1, Math.ceil(total / TRIP_PAGE_SIZE))
+
+  return (
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Traslados</h1>
+          <p className="text-sm text-muted-foreground">{total} en esta vista</p>
+        </div>
+        <Link href="/admin/trips/new" className={cn(buttonVariants())}>
+          Cargar traslados
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {counts.map(([status, value]) => (
+          <Link
+            key={status}
+            href={tripFilterQuery({ ...filters, status, page: 1 })}
+            className="rounded-xl border bg-card px-3 py-2"
+          >
+            <p className="text-xs text-muted-foreground">{TRIP_STATUS_LABELS[status]}</p>
+            <p className="text-xl font-semibold">{value}</p>
+          </Link>
+        ))}
+      </div>
+
+      <form action="/admin" className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-7">
+        <Field label="Buscar" htmlFor="q">
+          <Input id="q" name="q" defaultValue={filters.q} placeholder="Paciente, DNI o siniestro" />
+        </Field>
+        <Field label="Estado" htmlFor="status">
+          <select id="status" name="status" className={controlClassName} defaultValue={filters.status}>
+            <option value="">Todos</option>
+            {TRIP_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {TRIP_STATUS_LABELS[status]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Canal" htmlFor="canal">
+          <select id="canal" name="canal" className={controlClassName} defaultValue={filters.canal}>
+            <option value="">Todos</option>
+            {INTAKE_CHANNELS.map((canal) => (
+              <option key={canal} value={canal}>
+                {INTAKE_CHANNEL_LABELS[canal]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="ART" htmlFor="art">
+          <select id="art" name="art" className={controlClassName} defaultValue={filters.artId}>
+            <option value="">Todas</option>
+            {(arts ?? []).map((art) => (
+              <option key={art.id} value={art.id}>
+                {art.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Desde" htmlFor="from">
+          <Input id="from" name="from" type="date" defaultValue={filters.from} />
+        </Field>
+        <Field label="Hasta" htmlFor="to">
+          <Input id="to" name="to" type="date" defaultValue={filters.to} />
+        </Field>
+        <div className="flex items-end gap-2">
+          <Button type="submit">Filtrar</Button>
+          <Link href="/admin" className={cn(buttonVariants({ variant: "outline" }))}>
+            Limpiar
+          </Link>
+        </div>
+      </form>
+
+      {error ? (
+        <p className="text-sm text-destructive">
+          No se pudieron leer los traslados. Si la base todavía no tiene `canal_ingreso` o `cuit`, ejecutá{" "}
+          `supabase/migrations/0002_admin.sql`. {error.message}
+        </p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border bg-card">
+          <table className="w-full min-w-[860px] text-left text-sm">
+            <thead className="bg-muted/50 text-xs text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2 font-medium">Fecha</th>
+                <th className="px-3 py-2 font-medium">Paciente</th>
+                <th className="px-3 py-2 font-medium">Recorrido</th>
+                <th className="px-3 py-2 font-medium">Estado</th>
+                <th className="px-3 py-2 font-medium">Chofer</th>
+                <th className="px-3 py-2 font-medium" />
+              </tr>
+            </thead>
+            <tbody>
+              {(trips ?? []).length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-3 py-8 text-muted-foreground">
+                    No hay traslados con estos filtros.
+                  </td>
+                </tr>
+              ) : (
+                (trips ?? []).map((trip) => (
+                  <tr key={trip.id} className="border-t align-top">
+                    <td className="px-3 py-3 whitespace-nowrap">
+                      {formatArgentina(trip.scheduled_at)}
+                      <p className="text-xs text-muted-foreground">
+                        {INTAKE_CHANNEL_LABELS[trip.canal_ingreso]}
+                      </p>
+                    </td>
+                    <td className="px-3 py-3">
+                      <p className="font-medium">{trip.patient_name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        DNI {trip.patient_dni} · Siniestro {trip.claim_number}
+                      </p>
+                      <p className="text-xs text-muted-foreground">{artName.get(trip.art_id) ?? "ART"}</p>
+                    </td>
+                    <td className="max-w-56 px-3 py-3 text-xs text-muted-foreground">
+                      <p className="truncate" title={trip.origin_address}>
+                        {trip.origin_address}
+                      </p>
+                      <p className="truncate" title={trip.destination_address}>
+                        {trip.destination_address}
+                      </p>
+                    </td>
+                    <td className="px-3 py-3">
+                      <Badge variant={badgeVariant[trip.status]}>{TRIP_STATUS_LABELS[trip.status]}</Badge>
+                    </td>
+                    <td className="px-3 py-3">
+                      <AssignDriverSelect
+                        tripId={trip.id}
+                        driverId={trip.driver_id}
+                        status={trip.status}
+                        drivers={drivers ?? []}
+                      />
+                    </td>
+                    <td className="px-3 py-3">
+                      <TripShareButtons
+                        token={trip.token}
+                        patientName={trip.patient_name}
+                        phone={trip.driver_id ? driverPhone.get(trip.driver_id) : null}
+                      />
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {pages > 1 ? (
+        <div className="flex items-center justify-between text-sm">
+          <p className="text-muted-foreground">
+            Página {filters.page} de {pages}
+          </p>
+          <div className="flex gap-2">
+            {filters.page > 1 ? (
+              <Link
+                href={tripFilterQuery(filters, filters.page - 1)}
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+              >
+                Anterior
+              </Link>
+            ) : null}
+            {filters.page < pages ? (
+              <Link
+                href={tripFilterQuery(filters, filters.page + 1)}
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+              >
+                Siguiente
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
