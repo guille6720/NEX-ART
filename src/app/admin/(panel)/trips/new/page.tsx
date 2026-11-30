@@ -22,7 +22,7 @@ export default async function NewTripPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Cargar traslados</h1>
         <p className="text-sm text-muted-foreground">
-          El alta manual queda marcada como web. La planilla, como excel. Cada viaje recibe su enlace /v/token.
+          Pegá los datos de un viaje o importá una planilla de Excel.
         </p>
       </div>
       <Tabs defaultValue="web">
@@ -31,7 +31,7 @@ export default async function NewTripPage() {
           <TabsTrigger value="excel">Excel</TabsTrigger>
         </TabsList>
         <TabsContent value="web" className="pt-4">
-          <ManualTripForm arts={artOptions} drivers={driverOptions} />
+          <ManualTripForm hasArts={artOptions.length > 0} />
         </TabsContent>
         <TabsContent value="excel" className="pt-4">
           <ExcelImport arts={artOptions} drivers={driverOptions} />

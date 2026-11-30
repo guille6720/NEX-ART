@@ -10,7 +10,7 @@ export function tripPublicUrl(token: string) {
 
 export function whatsappTripMessage(patientName: string, token: string) {
   const url = tripPublicUrl(token)
-  return `Hola. Te compartimos el traslado de ${patientName}. Pedile al paciente que firme en este enlace: ${url}`
+  return `Paciente: ${patientName}\nEnlace para firmar el traslado: ${url}`
 }
 
 export function whatsappHref(message: string, phone?: string | null) {

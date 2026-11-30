@@ -6,6 +6,8 @@ import { importTripsSchema, tripFormSchema } from "@/lib/admin/schemas"
 import { requireUser } from "@/lib/admin/session"
 import { argentinaLocalInputToIso } from "@/lib/datetime"
 import { needsScheduledReturn } from "@/lib/constants"
+import { parseTripText } from "@/lib/admin/parse-trip-text"
+import { resolveArtFromEmail } from "@/lib/email/resolve-art"
 import { failure, fieldErrorsFromZod, type ActionResult } from "@/lib/admin/labels"
 import type { Database, TripModality } from "@/types/database"
 
@@ -24,10 +26,35 @@ export async function createTrip(
   formData: FormData,
 ): Promise<ActionResult<CreatedManualTrip[]> | null> {
   const { supabase } = await requireUser()
-  const driverId = String(formData.get("driver_id") ?? "").trim()
+  const rawText = String(formData.get("trip_text") ?? "").slice(0, 12_000)
+  const { artName, artCuit, multiplePatients } = parseTripText(rawText)
+  if (multiplePatients) {
+    return failure("Se encontraron datos de más de un paciente.", {
+      trip_text: "Pegá los datos de un solo paciente por traslado.",
+    })
+  }
+  const { data: arts, error: artError } = await supabase
+    .from("arts")
+    .select("id, name, cuit, inbound_emails, template_pdf_url")
+  if (artError) return failure("No se pudieron consultar las plantillas de las ART.")
+  if (!arts?.length) return failure("Cargá una ART con su plantilla PDF para generar el voucher.")
+  const { art: matchedArt } = resolveArtFromEmail({
+    arts, artIdHint: null, artNameHint: artName, artCuitHint: artCuit,
+    fromEmail: null, subject: null, bodyText: rawText,
+  })
+  const art = matchedArt
+    ? arts.find((candidate) => candidate.id === matchedArt.id)
+    : arts.length === 1 && !artName && !artCuit ? arts[0] : null
+  if (!art) {
+    return failure("No pude identificar la ART. Agregá «ART: nombre» en el texto.", {
+      trip_text: "Usá el nombre con el que figura en el panel de ARTs.",
+    })
+  }
+  if (!art.template_pdf_url) return failure("La ART identificada todavía necesita una plantilla PDF.")
+
   const parsed = tripFormSchema.safeParse({
-    art_id: String(formData.get("art_id") ?? ""),
-    driver_id: driverId || null,
+    art_id: art.id,
+    driver_id: null,
     patient_name: String(formData.get("patient_name") ?? ""),
     patient_dni: String(formData.get("patient_dni") ?? ""),
     claim_number: String(formData.get("claim_number") ?? ""),
@@ -54,9 +81,6 @@ export async function createTrip(
   if (needsReturn && !returnAt) {
     return failure("La fecha de retorno no es válida.")
   }
-
-  const driverError = await assertActiveDriver(supabase, parsed.data.driver_id)
-  if (driverError) return failure(driverError)
 
   let records: TripInsert[]
   if (modality === "ida_retorno_separado") {

@@ -5,7 +5,7 @@ import { Check, Copy, MessageCircle } from "lucide-react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { tripPublicPath, tripPublicUrl, whatsappHref, whatsappTripMessage } from "@/lib/trips"
+import { tripPublicPath, whatsappHref, whatsappTripMessage } from "@/lib/trips"
 
 const localDemo = process.env.NEXT_PUBLIC_NEX_ART_LOCAL_DEMO === "1"
 const publicDemo = process.env.NEXT_PUBLIC_NEX_ART_DEMO_PUBLIC === "1"
@@ -20,19 +20,18 @@ export function TripShareButtons({
   phone?: string | null
 }) {
   const [copied, setCopied] = useState(false)
-  const url = tripPublicUrl(token)
   const message = whatsappTripMessage(patientName, token)
 
   async function copy() {
-    await navigator.clipboard.writeText(url)
+    await navigator.clipboard.writeText(message)
     setCopied(true)
-    toast.success("Enlace copiado")
+    toast.success("Mensaje con nombre y enlace copiado")
     window.setTimeout(() => setCopied(false), 1500)
   }
 
   return (
     <div className="flex gap-1">
-      {localDemo && !publicDemo ? (
+      {localDemo ? (
         <Link
           href={tripPublicPath(token)}
           target="_blank"
@@ -42,9 +41,9 @@ export function TripShareButtons({
           Abrir firma
         </Link>
       ) : null}
-      <Button type="button" variant="outline" size="icon-sm" onClick={copy} title="Copiar enlace">
+      <Button type="button" variant="outline" size="icon-sm" onClick={copy} title="Copiar mensaje para el chofer">
         {copied ? <Check /> : <Copy />}
-        <span className="sr-only">Copiar enlace</span>
+        <span className="sr-only">Copiar mensaje para {patientName}</span>
       </Button>
       {!localDemo || publicDemo ? (
         <Button

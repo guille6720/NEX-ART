@@ -96,11 +96,10 @@ export default async function PublicSignPage({
             Firma del traslado
           </p>
           <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
-            Confirmá el viaje
+            {trip.patient_name}
           </h1>
           <p className="text-sm leading-6 text-neutral-600">
-            Los datos del paciente y del recorrido no se pueden editar. Solo se carga quién firma y
-            la firma.
+            Confirmá el viaje y registrá la firma del paciente o de su acompañante.
           </p>
         </header>
 

@@ -50,6 +50,7 @@ export function SignedState({
           <CheckCircle2 className="mt-0.5 size-6 shrink-0" aria-hidden />
           <div className="grid gap-1">
             <p className="text-lg font-semibold">Comprobante firmado</p>
+            <p className="text-base font-medium">{patientName}</p>
             <p className="text-sm leading-6">
               Este enlace ya no acepta otra firma.
               {signedAt ? ` Firmado el ${formatArgentina(signedAt)}.` : null}

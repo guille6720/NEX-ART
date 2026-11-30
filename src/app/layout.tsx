@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   title: "Traslados ART",
   description:
     "Comprobantes de traslado médico con firma del paciente para aseguradoras de riesgos del trabajo.",
+  ...(process.env.NEXT_PUBLIC_NEX_ART_LOCAL_DEMO === "1"
+    ? { robots: { index: false, follow: false } }
+    : {}),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -28,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
-          {process.env.NEX_ART_LOCAL_DEMO === "1" && (
+          {process.env.NEXT_PUBLIC_NEX_ART_LOCAL_DEMO === "1" && (
             <div className="border-b bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-950">
               Demo de NEX-ART. Usá únicamente datos ficticios.
             </div>
