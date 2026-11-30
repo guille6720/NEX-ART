@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "demo": "node scripts/demo/start.mjs",
+    "demo:phone": "node scripts/demo/phone.mjs",
     "demo:email": "node scripts/demo/email.mjs"
   },
   "dependencies": {

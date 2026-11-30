@@ -63,9 +63,13 @@ export default async function PublicSignPage({
           patientName={trip.patient_name}
           patientDni={trip.patient_dni}
           claimNumber={trip.claim_number}
+          orderNumber={trip.order_number}
+          tripModality={trip.trip_modality}
           originAddress={trip.origin_address}
           destinationAddress={trip.destination_address}
+          intermediateAddress={trip.intermediate_address}
           scheduledAt={trip.scheduled_at}
+          returnAt={trip.return_at}
           signerName={trip.signer_name}
           signerRelation={trip.signer_relation}
           signedAt={trip.signed_at}
@@ -105,9 +109,13 @@ export default async function PublicSignPage({
           patientName={trip.patient_name}
           patientDni={trip.patient_dni}
           claimNumber={trip.claim_number}
+          orderNumber={trip.order_number}
+          tripModality={trip.trip_modality}
           originAddress={trip.origin_address}
           destinationAddress={trip.destination_address}
+          intermediateAddress={trip.intermediate_address}
           scheduledAt={trip.scheduled_at}
+          returnAt={trip.return_at}
         />
 
         {!art.template_pdf_url ? (

@@ -114,7 +114,7 @@ export async function buildBillingZip(
           artName: item.trip.art_name,
           signedAt: item.trip.signed_at ?? item.trip.scheduled_at,
           patientName: item.trip.patient_name,
-          claimNumber: item.trip.claim_number,
+          claimNumber: item.trip.claim_number ?? "sin-siniestro",
           tripId: item.trip.id,
         }),
         usedNames,

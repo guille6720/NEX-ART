@@ -9,6 +9,11 @@ import {
   type PdfTextField,
 } from "@/lib/pdf/coordinates"
 import { APP_TIME_ZONE } from "@/lib/constants"
+import {
+  buildTripLegs,
+  sectionOffsetsForModality,
+  type TripModality,
+} from "@/lib/trips/modality"
 import type { SignerRelation } from "@/types/database"
 
 // Identifica el voucher A4 con las dos barras impresas en cada ejemplar.
@@ -23,9 +28,14 @@ export type StampTripInput = {
   patientName: string
   patientDni: string
   claimNumber: string
+  orderNumber?: string | null
+  includeItem?: boolean
+  tripModality?: TripModality
   originAddress: string
   destinationAddress: string
+  intermediateAddress?: string | null
   scheduledAt: string
+  returnAt?: string | null
   signerName: string
   signerRelation: SignerRelation
   signerDni?: string | null
@@ -37,7 +47,7 @@ export type StampTripInput = {
 /**
  * Estampa datos y firma sobre la plantilla de la ART.
  * Origen de coordenadas: abajo a la izquierda, en puntos PDF.
- * Si `section_offsets` está definido, repite el estampado en cada ejemplar (triplicado).
+ * La modalidad define cuántos ejemplares del triplicado se completan (1, 2 o 3).
  */
 export async function stampTripVoucher(input: StampTripInput) {
   const pdf = await PDFDocument.load(input.templateBytes, { ignoreEncryption: true })
@@ -46,26 +56,46 @@ export async function stampTripVoucher(input: StampTripInput) {
     throw new Error("La plantilla PDF no tiene páginas.")
   }
 
+  const modality = input.tripModality ?? "solo_ida"
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const base = {
     ...DEFAULT_COORDINATES_CONFIG,
     ...input.coordinates,
-    section_offsets:
-      input.coordinates.section_offsets ??
-      DEFAULT_COORDINATES_CONFIG.section_offsets ??
-      [0],
   }
-
-  const offsets = base.section_offsets?.length ? base.section_offsets : [0]
+  const offsets = sectionOffsetsForModality(
+    modality,
+    input.coordinates.section_offsets ?? DEFAULT_COORDINATES_CONFIG.section_offsets,
+  )
+  const legs = buildTripLegs({
+    modality,
+    includeItem: Boolean(input.includeItem),
+    originAddress: input.originAddress,
+    destinationAddress: input.destinationAddress,
+    intermediateAddress: input.intermediateAddress,
+    scheduledAt: input.scheduledAt,
+    returnAt: input.returnAt,
+  })
+  const isReturnOnly = modality === "solo_retorno"
+  const outboundTime = isReturnOnly ? "" : splitArgentinaDateTime(input.scheduledAt).time
+  const returnAt = isReturnOnly ? input.scheduledAt : input.returnAt
+  const returnTime = returnAt ? splitArgentinaDateTime(returnAt).time : ""
   const signatureImage = await pdf.embedPng(input.signaturePng)
   const hasPrintedDateSlashes =
     createHash("sha256").update(input.templateBytes).digest("hex") ===
     VOUCHER_WITH_PRINTED_DATE_SLASHES_SHA256
 
-  for (const offsetY of offsets) {
+  offsets.forEach((offsetY, index) => {
+    const leg = legs[index] ?? legs[legs.length - 1]
+    if (!leg) return
     const coords = withSectionOffset(base, offsetY)
-    stampSection(page, font, coords, input, signatureImage, hasPrintedDateSlashes)
-  }
+    stampSection(page, font, coords, input, leg, {
+      outboundTime,
+      returnTime,
+      isReturnOnly,
+      signatureImage,
+      hasPrintedDateSlashes,
+    })
+  })
 
   return pdf.save({ useObjectStreams: false })
 }
@@ -75,19 +105,37 @@ function stampSection(
   font: PDFFont,
   coords: CoordinatesConfig,
   input: StampTripInput,
-  signatureImage: Awaited<ReturnType<PDFDocument["embedPng"]>>,
-  hasPrintedDateSlashes: boolean,
+  leg: { item: string | null; label: string; origin: string; destination: string; at: string },
+  extras: {
+    outboundTime: string
+    returnTime: string
+    isReturnOnly: boolean
+    signatureImage: Awaited<ReturnType<PDFDocument["embedPng"]>>
+    hasPrintedDateSlashes: boolean
+  },
 ) {
-  const scheduled = splitArgentinaDateTime(input.scheduledAt)
+  const scheduled = splitArgentinaDateTime(leg.at)
   const signed = splitArgentinaDateTime(input.signedAt.toISOString())
 
-  drawField(page, font, coords.patient_name, sanitizePdfText(input.patientName))
-  drawField(page, font, coords.dni, sanitizePdfText(input.patientDni))
-  drawField(page, font, coords.claim_number, sanitizePdfText(input.claimNumber))
-  drawField(page, font, coords.origin, sanitizePdfText(input.originAddress))
-  drawField(page, font, coords.destination, sanitizePdfText(input.destinationAddress))
+  // Fila del voucher: Nº de Orden | Item (opcionales) | Hora ida | Hora retorno
+  if (coords.order_number && input.orderNumber) {
+    drawField(page, font, coords.order_number, sanitizePdfText(input.orderNumber))
+  }
+  if (coords.item && leg.item) {
+    drawField(page, font, coords.item, sanitizePdfText(leg.item))
+  }
+  if (coords.time && !extras.isReturnOnly) {
+    drawField(page, font, coords.time, sanitizePdfText(extras.outboundTime))
+  }
+  if (coords.return_time && extras.returnTime) {
+    drawField(page, font, coords.return_time, sanitizePdfText(extras.returnTime))
+  }
 
-  if (hasPrintedDateSlashes && scheduled.dateParts) {
+  // Nº de Siniestro (opcional) | Fecha traslado
+  if (input.claimNumber) {
+    drawField(page, font, coords.claim_number, sanitizePdfText(input.claimNumber))
+  }
+  if (extras.hasPrintedDateSlashes && scheduled.dateParts) {
     scheduled.dateParts.forEach((part, index) => {
       const width = font.widthOfTextAtSize(part, PRINTED_DATE_FONT_SIZE)
       drawField(page, font, {
@@ -97,15 +145,16 @@ function stampSection(
       }, part)
     })
   } else {
-    const dateText = coords.time ? scheduled.date : `${scheduled.date} ${scheduled.time}`.trim()
-    drawField(
-      page,
-      font,
-      coords.date,
-      sanitizePdfText(dateText),
-    )
+    const hasTimeField = extras.isReturnOnly ? coords.return_time : coords.time
+    const dateText = hasTimeField ? scheduled.date : `${scheduled.date} ${scheduled.time}`.trim()
+    drawField(page, font, coords.date, sanitizePdfText(dateText))
   }
-  if (coords.time) drawField(page, font, coords.time, sanitizePdfText(scheduled.time))
+
+  // Apellido y Nombre | DNI · Origen · Destino (del ítem/tramo)
+  drawField(page, font, coords.patient_name, sanitizePdfText(input.patientName))
+  drawField(page, font, coords.dni, sanitizePdfText(input.patientDni))
+  drawField(page, font, coords.origin, sanitizePdfText(leg.origin))
+  drawField(page, font, coords.destination, sanitizePdfText(leg.destination))
 
   const clarification =
     input.signerRelation === "titular"
@@ -128,7 +177,7 @@ function stampSection(
     drawField(page, font, coords.gps, sanitizePdfText(`GPS ${input.gpsCoords}`))
   }
 
-  drawEmbeddedSignature(page, coords.signature_img, signatureImage)
+  drawEmbeddedSignature(page, coords.signature_img, extras.signatureImage)
 }
 
 function drawField(page: PDFPage, font: PDFFont, field: PdfTextField, text: string) {

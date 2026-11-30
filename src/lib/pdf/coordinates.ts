@@ -21,17 +21,23 @@ const imageFieldSchema = z.object({
  * A4 típico: 595.28 × 841.89.
  *
  * El voucher de referencia tiene 3 bloques idénticos (triplicado).
- * `section_offsets` replica el mismo estampado en cada copia.
+ * `section_offsets` replica el mismo estampado en cada copia; la modalidad
+ * del viaje decide cuántos offsets se usan (1, 2 o 3).
  */
 export const coordinatesConfigSchema = z.object({
   patient_name: textFieldSchema,
   dni: textFieldSchema,
   claim_number: textFieldSchema,
+  order_number: textFieldSchema.optional(),
   origin: textFieldSchema,
   destination: textFieldSchema,
   date: textFieldSchema,
   /** Hora de ida (opcional). Si falta, la hora va junto a la fecha. */
   time: textFieldSchema.optional(),
+  /** Hora de retorno (opcional). */
+  return_time: textFieldSchema.optional(),
+  /** Ítem / etiqueta del tramo (Ida, Retorno, Intermedio). */
+  item: textFieldSchema.optional(),
   signature_img: imageFieldSchema,
   clarification: textFieldSchema,
   /** DNI del firmante cuando es familiar/acompañante (opcional). */
@@ -51,28 +57,29 @@ export type PdfImageField = z.infer<typeof imageFieldSchema>
 
 /**
  * Preset calibrado sobre `VOUCHER_TRASLADOS` (A4 595.28×841.89, rotación 0).
- * Baselines tomadas del texto embebido del PDF (bloque superior):
- * Hora ida 730.9 · Siniestro/Fecha 711.9 · Nombre/DNI 692.9 · Origen 673.9 ·
- * Destino 654.9 · Firma/Aclaración 625.9 · Observaciones 602.9.
- * Separación entre bloques ≈ 280 / 561 pt.
+ * Baselines del bloque superior: Orden/Hora 730.9 · Siniestro/Fecha 711.9 ·
+ * Nombre/DNI 692.9 · Origen 673.9 · Destino 654.9 · Firma 625.9 · Obs. 602.9.
  */
 export const VOUCHER_TRASLADOS_COORDINATES: CoordinatesConfig = {
-  // "Hora ida:" x≈368.5 w≈36.5 → valor a la derecha, antes de "Hora retorno"
+  // Fila voucher: Nº de Orden (28.3+52.3) · Item (297.6+21.2) · Hora ida (368.5+36.5) · Hora retorno (459.3+55.3)
+  order_number: { x: 85, y: 731, size: 9, maxWidth: 200, maxLines: 1 },
+  item: { x: 322, y: 731, size: 9, maxWidth: 40, maxLines: 1 },
   time: { x: 408, y: 731, size: 9, maxWidth: 48, maxLines: 1 },
-  // "Nº de Siniestro:" → valor; "Fecha traslado:" + casillas DD/MM/YYYY
+  return_time: { x: 518, y: 731, size: 9, maxWidth: 55, maxLines: 1 },
+  // Nº de Siniestro · Fecha traslado (casillas DD/MM/YYYY con / impresas)
   claim_number: { x: 95, y: 712, size: 9, maxWidth: 250, maxLines: 1 },
   date: { x: 432, y: 712, size: 9, maxWidth: 130, maxLines: 1 },
-  // "Apellido y Nombre:" / "DNI/CUIL/CUIT:"
+  // Apellido y Nombre · DNI/CUIL/CUIT
   patient_name: { x: 110, y: 693, size: 9, maxWidth: 240, maxLines: 1 },
   dni: { x: 448, y: 693, size: 9, maxWidth: 118, maxLines: 1 },
-  // Recorrido a renglón completo (sin wrap: el renglón siguiente es otro campo)
+  // Origen / Destino del viaje
   origin: { x: 168, y: 674, size: 8, maxWidth: 390, maxLines: 1 },
   destination: { x: 172, y: 655, size: 8, maxWidth: 386, maxLines: 1 },
-  // Firma izquierda entre Destino (655) y Observaciones (603); aclaración a la derecha
-  signature_img: { x: 95, y: 608, width: 185, height: 28 },
+  // Firma paciente (más grande) · Aclaración firma
+  signature_img: { x: 95, y: 606, width: 220, height: 40 },
   clarification: { x: 372, y: 626, size: 8, maxWidth: 185, maxLines: 1 },
   signer_dni: { x: 372, y: 614, size: 7, maxWidth: 185, maxLines: 1 },
-  // "Observaciones:" — momento de firma y GPS
+  // Observaciones
   timestamp: { x: 95, y: 603, size: 7, maxWidth: 190, maxLines: 1 },
   gps: { x: 290, y: 603, size: 7, maxWidth: 260, maxLines: 1 },
   section_offsets: [0, -280, -561],
@@ -99,10 +106,13 @@ export function withSectionOffset(
     patient_name: shiftText(config.patient_name),
     dni: shiftText(config.dni),
     claim_number: shiftText(config.claim_number),
+    order_number: config.order_number ? shiftText(config.order_number) : undefined,
     origin: shiftText(config.origin),
     destination: shiftText(config.destination),
     date: shiftText(config.date),
     time: config.time ? shiftText(config.time) : undefined,
+    return_time: config.return_time ? shiftText(config.return_time) : undefined,
+    item: config.item ? shiftText(config.item) : undefined,
     signature_img: shiftImage(config.signature_img),
     clarification: shiftText(config.clarification),
     signer_dni: config.signer_dni ? shiftText(config.signer_dni) : undefined,

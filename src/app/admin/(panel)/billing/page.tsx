@@ -210,7 +210,8 @@ export default async function BillingPage({
                         <td className="px-3 py-3">
                           <p className="font-medium">{trip.patient_name}</p>
                           <p className="text-xs text-muted-foreground">
-                            DNI {trip.patient_dni} · Siniestro {trip.claim_number}
+                            DNI {trip.patient_dni}
+                            {trip.claim_number ? ` · Siniestro ${trip.claim_number}` : ""}
                           </p>
                         </td>
                         <td className="max-w-56 px-3 py-3 text-xs text-muted-foreground">

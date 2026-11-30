@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           {process.env.NEX_ART_LOCAL_DEMO === "1" && (
             <div className="border-b bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-950">
-              Demo local de NEX-ART. Usá únicamente datos ficticios.
+              Demo de NEX-ART. Usá únicamente datos ficticios.
             </div>
           )}
           {children}

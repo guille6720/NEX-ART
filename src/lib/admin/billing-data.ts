@@ -6,7 +6,7 @@ import {
   type BillingFilters,
 } from "@/lib/admin/billing"
 import { argentinaDayEndIso, argentinaDayStartIso } from "@/lib/datetime"
-import { STORAGE_BUCKETS } from "@/lib/storage"
+import { browserStorageUrl, STORAGE_BUCKETS } from "@/lib/storage"
 import type { Database, Trip } from "@/types/database"
 
 type AdminDb = SupabaseClient<Database>
@@ -36,10 +36,15 @@ function mapTrip(row: BillingTripRow): BillingTrip {
     driver_id: row.driver_id,
     patient_name: row.patient_name,
     patient_dni: row.patient_dni,
-    claim_number: row.claim_number,
+    claim_number: row.claim_number ?? null,
+    order_number: row.order_number ?? null,
+    include_item: row.include_item ?? false,
+    trip_modality: row.trip_modality ?? "solo_ida",
     origin_address: row.origin_address,
     destination_address: row.destination_address,
+    intermediate_address: row.intermediate_address ?? null,
     scheduled_at: row.scheduled_at,
+    return_at: row.return_at ?? null,
     status: row.status,
     signer_name: row.signer_name,
     signer_dni: row.signer_dni,
@@ -186,7 +191,7 @@ export async function createSignedVoucherUrls(
         .from(STORAGE_BUCKETS.vouchers)
         .createSignedUrl(trip.signed_pdf_url, 60 * 20)
       if (error) return [trip.id, null] as const
-      return [trip.id, data.signedUrl] as const
+      return [trip.id, browserStorageUrl(data.signedUrl)] as const
     }),
   )
 

@@ -3,7 +3,7 @@ import { TripSummary } from "@/components/signature/trip-summary"
 import { buttonVariants } from "@/components/ui/button"
 import { formatArgentina } from "@/lib/datetime"
 import { cn } from "cn"
-import type { SignerRelation } from "@/types/database"
+import type { SignerRelation, TripModality } from "@/types/database"
 
 const relationLabel: Record<SignerRelation, string> = {
   titular: "Paciente titular",
@@ -15,9 +15,13 @@ export function SignedState({
   patientName,
   patientDni,
   claimNumber,
+  orderNumber,
+  tripModality,
   originAddress,
   destinationAddress,
+  intermediateAddress,
   scheduledAt,
+  returnAt,
   signerName,
   signerRelation,
   signedAt,
@@ -26,10 +30,14 @@ export function SignedState({
   artName: string
   patientName: string
   patientDni: string
-  claimNumber: string
+  claimNumber?: string | null
+  orderNumber?: string | null
+  tripModality?: TripModality | null
   originAddress: string
   destinationAddress: string
+  intermediateAddress?: string | null
   scheduledAt: string
+  returnAt?: string | null
   signerName: string | null
   signerRelation: SignerRelation | null
   signedAt: string | null
@@ -61,9 +69,13 @@ export function SignedState({
         patientName={patientName}
         patientDni={patientDni}
         claimNumber={claimNumber}
+        orderNumber={orderNumber}
+        tripModality={tripModality}
         originAddress={originAddress}
         destinationAddress={destinationAddress}
+        intermediateAddress={intermediateAddress}
         scheduledAt={scheduledAt}
+        returnAt={returnAt}
       />
 
       {signedPdfUrl ? (

@@ -5,7 +5,7 @@ import {
   coordinatesConfigSchema,
   type CoordinatesConfig,
 } from "@/lib/pdf/coordinates"
-import { STORAGE_BUCKETS } from "@/lib/storage"
+import { browserStorageUrl, STORAGE_BUCKETS } from "@/lib/storage"
 import { isPublicTripToken } from "@/lib/public/token"
 import type { Art, Trip } from "@/types/database"
 
@@ -62,10 +62,15 @@ export async function getPublicTripByToken(token: string): Promise<PublicTripVie
     driver_id: row.driver_id,
     patient_name: row.patient_name,
     patient_dni: row.patient_dni,
-    claim_number: row.claim_number,
+    claim_number: row.claim_number ?? null,
+    order_number: row.order_number ?? null,
+    include_item: row.include_item ?? false,
+    trip_modality: row.trip_modality ?? "solo_ida",
     origin_address: row.origin_address,
     destination_address: row.destination_address,
+    intermediate_address: row.intermediate_address ?? null,
     scheduled_at: row.scheduled_at,
+    return_at: row.return_at ?? null,
     status: row.status,
     signer_name: row.signer_name,
     signer_dni: row.signer_dni,
@@ -101,7 +106,10 @@ export function parseCoordinates(value: unknown): CoordinatesConfig {
   return {
     ...DEFAULT_COORDINATES_CONFIG,
     ...parsed.data,
+    order_number: parsed.data.order_number ?? DEFAULT_COORDINATES_CONFIG.order_number,
     time: parsed.data.time ?? DEFAULT_COORDINATES_CONFIG.time,
+    return_time: parsed.data.return_time ?? DEFAULT_COORDINATES_CONFIG.return_time,
+    item: parsed.data.item ?? DEFAULT_COORDINATES_CONFIG.item,
     signer_dni: parsed.data.signer_dni ?? DEFAULT_COORDINATES_CONFIG.signer_dni,
     gps: parsed.data.gps ?? DEFAULT_COORDINATES_CONFIG.gps,
     section_offsets:
@@ -118,5 +126,5 @@ async function createSignedVoucherUrl(
     .createSignedUrl(path, 60 * 30)
 
   if (error) return null
-  return data.signedUrl
+  return browserStorageUrl(data.signedUrl)
 }

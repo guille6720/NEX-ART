@@ -5,7 +5,7 @@ import { normalizeDni, normalizeHeader } from "@/lib/admin/normalize"
 export const IMPORT_FIELDS = [
   { key: "patient_name", label: "Paciente", required: true },
   { key: "patient_dni", label: "DNI", required: true },
-  { key: "claim_number", label: "Siniestro", required: true },
+  { key: "claim_number", label: "Siniestro", required: false },
   { key: "origin_address", label: "Origen", required: true },
   { key: "destination_address", label: "Destino", required: true },
   { key: "scheduled_at", label: "Fecha y hora", required: true },
@@ -167,7 +167,7 @@ export function applyMapping(entry: SheetRowSource, mapping: ColumnMapping): Par
   let error: string | null = null
   if (missing.length > 0) {
     error = `Falta mapear: ${missing.join(", ")}.`
-  } else if (!patientName || !dni || !claim || !origin || !destination) {
+  } else if (!patientName || !dni || !origin || !destination) {
     error = "Hay campos vacíos."
   } else if (dni.length < 6 || dni.length > 10) {
     error = "El DNI tiene que tener entre 6 y 10 dígitos."

@@ -149,15 +149,48 @@ export function EmailIntakeCard({
               required
             />
           </Field>
-          <Field label="Siniestro" htmlFor={`claim-${intake.id}`}>
+          <Field label="Siniestro (opcional)" htmlFor={`claim-${intake.id}`}>
             <Input
               id={`claim-${intake.id}`}
               name="claim_number"
               defaultValue={String(fields.claim_number ?? "")}
-              required
             />
           </Field>
-          <div />
+          <Field label="Nº de Orden (opcional)" htmlFor={`order-${intake.id}`}>
+            <Input
+              id={`order-${intake.id}`}
+              name="order_number"
+              defaultValue=""
+              placeholder="Vacío si la ART no lo usa"
+            />
+          </Field>
+          <Field label="Item en el voucher" htmlFor={`item-${intake.id}`}>
+            <select
+              id={`item-${intake.id}`}
+              name="include_item"
+              className={controlClassName}
+              defaultValue="0"
+            >
+              <option value="0">No incluir</option>
+              <option value="1">Automático (1, 2, 3)</option>
+            </select>
+          </Field>
+          <Field label="Tipo de viaje" htmlFor={`modality-${intake.id}`}>
+            <select
+              id={`modality-${intake.id}`}
+              name="trip_modality"
+              className={controlClassName}
+              defaultValue="solo_ida"
+              required
+            >
+              <option value="solo_ida">Solo ida (1 voucher)</option>
+              <option value="ida_retorno">Ida y retorno (2 vouchers)</option>
+              <option value="viaje_intermedio">Viaje intermedio (3 vouchers)</option>
+            </select>
+          </Field>
+          <Field label="Retorno (si aplica)" htmlFor={`return-${intake.id}`}>
+            <Input id={`return-${intake.id}`} name="return_local" type="datetime-local" />
+          </Field>
           <Field label="Origen" htmlFor={`origin-${intake.id}`}>
             <Input
               id={`origin-${intake.id}`}
@@ -173,6 +206,9 @@ export function EmailIntakeCard({
               defaultValue={String(fields.destination_address ?? "")}
               required
             />
+          </Field>
+          <Field label="Intermedio (si aplica)" htmlFor={`mid-${intake.id}`}>
+            <Input id={`mid-${intake.id}`} name="intermediate_address" />
           </Field>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <Button type="submit" disabled={busy}>

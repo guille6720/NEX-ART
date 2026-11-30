@@ -4,7 +4,7 @@ import { ArtDetailsForm, TemplateUploadForm } from "@/components/admin/art-forms
 import { CoordinatesEditor } from "@/components/admin/coordinates-editor"
 import { buttonVariants } from "@/components/ui/button"
 import { requireUser } from "@/lib/admin/session"
-import { STORAGE_BUCKETS } from "@/lib/storage"
+import { browserStorageUrl, STORAGE_BUCKETS } from "@/lib/storage"
 import { cn } from "cn"
 import { z } from "zod"
 
@@ -25,7 +25,7 @@ export default async function ArtDetailPage({ params }: { params: Promise<{ id: 
     const signed = await supabase.storage
       .from(STORAGE_BUCKETS.templates)
       .createSignedUrl(art.template_pdf_url, 60 * 30)
-    signedUrl = signed.data?.signedUrl ?? null
+    signedUrl = signed.data ? browserStorageUrl(signed.data.signedUrl) : null
   }
 
   return (

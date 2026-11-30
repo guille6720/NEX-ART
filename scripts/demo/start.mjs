@@ -1,28 +1,50 @@
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { parseArgs } from "node:util";
 import { PDFDocument } from "pdf-lib";
 import { startBackend } from "./backend.mjs";
-import { ANON_KEY, API_URL, APP_PORT, APP_URL, EMAIL, HOST, PASSWORD, SERVICE_KEY, WEBHOOK_SECRET } from "./config.mjs";
+import { startPublicDemoProxy } from "./forward.mjs";
+import {
+  ANON_KEY,
+  API_URL,
+  APP_PORT,
+  APP_URL,
+  EMAIL,
+  HOST,
+  PASSWORD,
+  PHONE_TRIP_TOKEN,
+  SERVICE_KEY,
+  WEBHOOK_SECRET,
+} from "./config.mjs";
 
 const require = createRequire(import.meta.url);
 const next = require.resolve("next/dist/bin/next");
-const { values } = parseArgs({ options: { voucher: { type: "string" } } });
+const { values } = parseArgs({ options: { voucher: { type: "string" }, "public-url": { type: "string" } } });
+const publicUrl = values["public-url"] ? new URL(values["public-url"]) : null;
+if (publicUrl && (publicUrl.protocol !== "https:" || publicUrl.href !== `${publicUrl.origin}/`)) {
+  throw new Error("Usá una URL HTTPS sin ruta para la demo online.");
+}
+const url = publicUrl?.origin ?? APP_URL;
+const password = publicUrl ? randomBytes(12).toString("base64url") : PASSWORD;
 const template = values.voucher ? await readFile(values.voucher) : undefined;
 if (template) await PDFDocument.load(template);
 const env = {
   ...process.env,
   NEX_ART_LOCAL_DEMO: "1",
   NEXT_PUBLIC_NEX_ART_LOCAL_DEMO: "1",
-  NEXT_PUBLIC_APP_URL: APP_URL,
+  NEXT_PUBLIC_NEX_ART_DEMO_PUBLIC: publicUrl ? "1" : "",
+  NEXT_PUBLIC_APP_URL: url,
+  NEX_ART_DEMO_PUBLIC_URL: publicUrl?.origin ?? "",
   NEXT_PUBLIC_SUPABASE_URL: API_URL,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY,
   SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
   EMAIL_WEBHOOK_SECRET: WEBHOOK_SECRET,
 };
 
-const backend = await startBackend(template);
+const backend = await startBackend(template, password, { seedPhoneTrip: Boolean(publicUrl) });
+let proxy;
 let nextProcess;
 function runNext(args) {
   return new Promise((resolve, reject) => {
@@ -34,6 +56,7 @@ function runNext(args) {
 
 function stop() {
   nextProcess?.kill();
+  proxy?.close();
   backend.close();
 }
 
@@ -44,10 +67,21 @@ try {
   if (buildCode !== 0) {
     process.exitCode = buildCode;
   } else {
-    console.log(`\nDemo local de NEX-ART: ${APP_URL}/admin/login`);
-    console.log(`Usuario de prueba: ${EMAIL} · Contraseña de prueba: ${PASSWORD}\n`);
+    if (publicUrl) proxy = await startPublicDemoProxy(publicUrl);
+    console.log(`\nDemo de NEX-ART: ${url}/admin/login`);
+    console.log(`Usuario de prueba: ${EMAIL} · Contraseña de prueba: ${password}`);
+    if (publicUrl) {
+      const signUrl = `${url}/v/${PHONE_TRIP_TOKEN}`;
+      console.log(`\nTraslado listo para el celular:`);
+      console.log(`  Firma: ${signUrl}`);
+      console.log(`  WhatsApp: https://wa.me/?text=${encodeURIComponent(`Hola. Firmá el traslado de prueba acá: ${signUrl}`)}`);
+      console.log(`  (En el túnel gratuito de ngrok puede aparecer un aviso; tocá Visit Site.)\n`);
+    } else {
+      console.log();
+    }
     process.exitCode = await runNext(["start", "--hostname", HOST, "--port", String(APP_PORT)]);
   }
 } finally {
+  proxy?.close();
   backend.close();
 }

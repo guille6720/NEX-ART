@@ -5,21 +5,24 @@ import { z } from "zod"
 import { importTripsSchema, tripFormSchema } from "@/lib/admin/schemas"
 import { requireUser } from "@/lib/admin/session"
 import { argentinaLocalInputToIso } from "@/lib/datetime"
+import { needsScheduledReturn } from "@/lib/constants"
 import { failure, fieldErrorsFromZod, type ActionResult } from "@/lib/admin/labels"
-import type { Database } from "@/types/database"
+import type { Database, TripModality } from "@/types/database"
 
 type TripInsert = Database["public"]["Tables"]["trips"]["Insert"]
 
 export type CreatedTripLink = {
   token: string
   patient_name: string
-  claim_number: string
+  claim_number: string | null
 }
 
+type CreatedManualTrip = CreatedTripLink & { trip_modality: TripModality }
+
 export async function createTrip(
-  _previous: ActionResult<CreatedTripLink> | null,
+  _previous: ActionResult<CreatedManualTrip[]> | null,
   formData: FormData,
-): Promise<ActionResult<CreatedTripLink> | null> {
+): Promise<ActionResult<CreatedManualTrip[]> | null> {
   const { supabase } = await requireUser()
   const driverId = String(formData.get("driver_id") ?? "").trim()
   const parsed = tripFormSchema.safeParse({
@@ -28,9 +31,14 @@ export async function createTrip(
     patient_name: String(formData.get("patient_name") ?? ""),
     patient_dni: String(formData.get("patient_dni") ?? ""),
     claim_number: String(formData.get("claim_number") ?? ""),
+    order_number: String(formData.get("order_number") ?? ""),
+    include_item: String(formData.get("include_item") ?? "0") === "1" ? "1" : "0",
+    trip_modality: String(formData.get("trip_modality") ?? ""),
     origin_address: String(formData.get("origin_address") ?? ""),
     destination_address: String(formData.get("destination_address") ?? ""),
+    intermediate_address: String(formData.get("intermediate_address") ?? ""),
     scheduled_local: String(formData.get("scheduled_local") ?? ""),
+    return_local: String(formData.get("return_local") ?? ""),
   })
 
   if (!parsed.success) {
@@ -38,18 +46,40 @@ export async function createTrip(
   }
 
   const scheduledAt = argentinaLocalInputToIso(parsed.data.scheduled_local)
-  if (!scheduledAt) return failure("La fecha del traslado no es válida.")
+  if (!scheduledAt) return failure("La fecha de ida no es válida.")
+
+  const modality = parsed.data.trip_modality
+  const needsReturn = needsScheduledReturn(modality)
+  const returnAt = needsReturn ? argentinaLocalInputToIso(parsed.data.return_local) : null
+  if (needsReturn && !returnAt) {
+    return failure("La fecha de retorno no es válida.")
+  }
 
   const driverError = await assertActiveDriver(supabase, parsed.data.driver_id)
   if (driverError) return failure(driverError)
 
+  let records: TripInsert[]
+  if (modality === "ida_retorno_separado") {
+    if (!returnAt) return failure("Ingresá la hora del retorno.")
+    records = [
+      tripPayload({ ...parsed.data, trip_modality: "solo_ida" }, scheduledAt, null, "web"),
+      tripPayload({
+        ...parsed.data,
+        trip_modality: "solo_retorno",
+        origin_address: parsed.data.destination_address,
+        destination_address: parsed.data.origin_address,
+      }, returnAt, null, "web"),
+    ]
+  } else {
+    records = [tripPayload({ ...parsed.data, trip_modality: modality }, scheduledAt, returnAt, "web")]
+  }
+
   const { data, error } = await supabase
     .from("trips")
-    .insert(tripPayload(parsed.data, scheduledAt, "web"))
-    .select("token, patient_name, claim_number")
-    .single()
+    .insert(records)
+    .select("token, patient_name, claim_number, trip_modality")
 
-  if (error || !data) return failure(error?.message ?? "No se pudo crear el traslado.")
+  if (error || !data?.length) return failure(error?.message ?? "No se pudo crear el traslado.")
   revalidatePath("/admin")
   return { ok: true, data }
 }
@@ -92,11 +122,16 @@ export async function importTrips(input: unknown): Promise<
           driver_id: parsed.data.driver_id,
           patient_name: row.patient_name,
           patient_dni: row.patient_dni,
-          claim_number: row.claim_number,
+          claim_number: row.claim_number ?? "",
+          order_number: "",
+          include_item: "0",
+          trip_modality: "solo_ida",
           origin_address: row.origin_address,
           destination_address: row.destination_address,
+          intermediate_address: "",
         },
         row.scheduled_at,
+        null,
         "excel",
       ),
     }))
@@ -195,22 +230,37 @@ function tripPayload(
     driver_id: string | null
     patient_name: string
     patient_dni: string
-    claim_number: string
+    claim_number?: string
+    order_number?: string
+    include_item?: "0" | "1"
+    trip_modality: TripModality
     origin_address: string
     destination_address: string
+    intermediate_address?: string
   },
   scheduledAt: string,
+  returnAt: string | null,
   channel: "web" | "excel",
 ): TripInsert {
+  const claim = (input.claim_number ?? "").trim()
+  const order = (input.order_number ?? "").trim()
   return {
     art_id: input.art_id,
     driver_id: input.driver_id,
     patient_name: input.patient_name,
     patient_dni: input.patient_dni,
-    claim_number: input.claim_number,
+    claim_number: claim || null,
+    order_number: order || null,
+    include_item: input.include_item === "1",
+    trip_modality: input.trip_modality,
     origin_address: input.origin_address,
     destination_address: input.destination_address,
+    intermediate_address:
+      input.trip_modality === "viaje_intermedio"
+        ? (input.intermediate_address ?? "").trim() || null
+        : null,
     scheduled_at: scheduledAt,
+    return_at: returnAt,
     status: input.driver_id ? "asignado" : "pendiente",
     canal_ingreso: channel,
   }

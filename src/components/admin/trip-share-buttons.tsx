@@ -7,6 +7,9 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { tripPublicPath, tripPublicUrl, whatsappHref, whatsappTripMessage } from "@/lib/trips"
 
+const localDemo = process.env.NEXT_PUBLIC_NEX_ART_LOCAL_DEMO === "1"
+const publicDemo = process.env.NEXT_PUBLIC_NEX_ART_DEMO_PUBLIC === "1"
+
 export function TripShareButtons({
   token,
   patientName,
@@ -29,7 +32,7 @@ export function TripShareButtons({
 
   return (
     <div className="flex gap-1">
-      {process.env.NEXT_PUBLIC_NEX_ART_LOCAL_DEMO === "1" && (
+      {localDemo && !publicDemo ? (
         <Link
           href={tripPublicPath(token)}
           target="_blank"
@@ -38,12 +41,12 @@ export function TripShareButtons({
         >
           Abrir firma
         </Link>
-      )}
+      ) : null}
       <Button type="button" variant="outline" size="icon-sm" onClick={copy} title="Copiar enlace">
         {copied ? <Check /> : <Copy />}
         <span className="sr-only">Copiar enlace</span>
       </Button>
-      {process.env.NEXT_PUBLIC_NEX_ART_LOCAL_DEMO !== "1" && (
+      {!localDemo || publicDemo ? (
         <Button
           variant="outline"
           size="icon-sm"
@@ -53,7 +56,7 @@ export function TripShareButtons({
           <MessageCircle />
           <span className="sr-only">WhatsApp</span>
         </Button>
-      )}
+      ) : null}
     </div>
   )
 }

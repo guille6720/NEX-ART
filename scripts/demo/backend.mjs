@@ -42,6 +42,8 @@ function newRow(table, values) {
     drivers: { phone: null, active: true },
     trips: {
       token: randomBytes(12).toString("hex"), status: "pendiente", canal_ingreso: "web",
+      order_number: null, claim_number: null, include_item: false,
+      trip_modality: "solo_ida", intermediate_address: null, return_at: null,
       driver_id: null, signer_name: null, signer_dni: null, signer_relation: null,
       signed_at: null, signed_pdf_url: null, gps_coords: null,
     },
@@ -135,11 +137,11 @@ async function rest(request, response, url, table, tables) {
   });
 }
 
-export async function startBackend(template) {
+export async function startBackend(template, password = PASSWORD, { seedPhoneTrip = false } = {}) {
   const signingKey = randomBytes(32);
   const accessToken = randomBytes(32).toString("hex");
   const refreshToken = randomBytes(32).toString("hex");
-  const tables = makeTables();
+  const tables = makeTables({ seedPhoneTrip });
   const objects = new Map([[`art-templates/${TEMPLATE_PATH}`, template ?? await makeTemplate()]]);
   const sign = (path, expires) => createHmac("sha256", signingKey).update(`${path}:${expires}`).digest("hex");
   const session = () => ({
@@ -163,7 +165,7 @@ export async function startBackend(template) {
       if (pathname === "/auth/v1/token" && method === "POST" && headers.apikey === ANON_KEY) {
         const credentials = JSON.parse(await body(request, 4096));
         const grant = url.searchParams.get("grant_type");
-        if ((grant === "password" && credentials.email === EMAIL && credentials.password === PASSWORD) ||
+        if ((grant === "password" && credentials.email === EMAIL && credentials.password === password) ||
             (grant === "refresh_token" && credentials.refresh_token === refreshToken)) {
           return json(response, 200, session());
         }

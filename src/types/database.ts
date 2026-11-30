@@ -3,6 +3,7 @@ import type {
   DRIVER_TYPES,
   INTAKE_CHANNELS,
   SIGNER_RELATIONS,
+  TRIP_MODALITIES,
   TRIP_STATUSES,
 } from "@/lib/constants"
 import type { EmailIntakeStatus, ParsedTripFields } from "@/lib/email/schema"
@@ -11,6 +12,7 @@ export type DriverType = (typeof DRIVER_TYPES)[number]
 export type TripStatus = (typeof TRIP_STATUSES)[number]
 export type SignerRelation = (typeof SIGNER_RELATIONS)[number]
 export type IntakeChannel = (typeof INTAKE_CHANNELS)[number]
+export type TripModality = (typeof TRIP_MODALITIES)[number]
 
 export type Art = {
   id: string
@@ -37,10 +39,15 @@ export type Trip = {
   driver_id: string | null
   patient_name: string
   patient_dni: string
-  claim_number: string
+  claim_number: string | null
+  order_number: string | null
+  include_item: boolean
+  trip_modality: TripModality
   origin_address: string
   destination_address: string
+  intermediate_address: string | null
   scheduled_at: string
+  return_at: string | null
   status: TripStatus
   signer_name: string | null
   signer_dni: string | null
@@ -124,10 +131,15 @@ export type Database = {
           driver_id?: string | null
           patient_name: string
           patient_dni: string
-          claim_number: string
+          claim_number?: string | null
+          order_number?: string | null
+          include_item?: boolean
+          trip_modality?: TripModality
           origin_address: string
           destination_address: string
+          intermediate_address?: string | null
           scheduled_at: string
+          return_at?: string | null
           status?: TripStatus
           signer_name?: string | null
           signer_dni?: string | null
@@ -145,10 +157,15 @@ export type Database = {
           driver_id?: string | null
           patient_name?: string
           patient_dni?: string
-          claim_number?: string
+          claim_number?: string | null
+          order_number?: string | null
+          include_item?: boolean
+          trip_modality?: TripModality
           origin_address?: string
           destination_address?: string
+          intermediate_address?: string | null
           scheduled_at?: string
+          return_at?: string | null
           status?: TripStatus
           signer_name?: string | null
           signer_dni?: string | null

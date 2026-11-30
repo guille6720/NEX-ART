@@ -5,6 +5,7 @@ import { z } from "zod"
 import { tripFormSchema } from "@/lib/admin/schemas"
 import { requireUser } from "@/lib/admin/session"
 import { argentinaLocalInputToIso } from "@/lib/datetime"
+import { needsScheduledReturn } from "@/lib/constants"
 import { failure, fieldErrorsFromZod, type ActionResult } from "@/lib/admin/labels"
 import type { Database } from "@/types/database"
 
@@ -49,9 +50,14 @@ export async function createTripFromEmailIntake(
     patient_name: String(formData.get("patient_name") ?? ""),
     patient_dni: String(formData.get("patient_dni") ?? ""),
     claim_number: String(formData.get("claim_number") ?? ""),
+    order_number: String(formData.get("order_number") ?? ""),
+    include_item: String(formData.get("include_item") ?? "0") === "1" ? "1" : "0",
+    trip_modality: String(formData.get("trip_modality") ?? "solo_ida"),
     origin_address: String(formData.get("origin_address") ?? ""),
     destination_address: String(formData.get("destination_address") ?? ""),
+    intermediate_address: String(formData.get("intermediate_address") ?? ""),
     scheduled_local: String(formData.get("scheduled_local") ?? ""),
+    return_local: String(formData.get("return_local") ?? ""),
   })
 
   if (!parsed.success) {
@@ -59,16 +65,34 @@ export async function createTripFromEmailIntake(
   }
 
   const scheduledAt = argentinaLocalInputToIso(parsed.data.scheduled_local)
-  if (!scheduledAt) return failure("La fecha del traslado no es válida.")
+  if (!scheduledAt) return failure("La fecha de ida no es válida.")
+
+  const modality = parsed.data.trip_modality
+  if (modality === "ida_retorno_separado") {
+    return failure("Usá la carga manual para crear dos traslados con firmas separadas.")
+  }
+  const needsReturn = needsScheduledReturn(modality)
+  const returnAt = needsReturn ? argentinaLocalInputToIso(parsed.data.return_local) : null
+  if (needsReturn && !returnAt) {
+    return failure("La fecha de retorno no es válida.")
+  }
 
   const tripInsert: Database["public"]["Tables"]["trips"]["Insert"] = {
     art_id: parsed.data.art_id,
     patient_name: parsed.data.patient_name,
     patient_dni: parsed.data.patient_dni,
-    claim_number: parsed.data.claim_number,
+    claim_number: parsed.data.claim_number.trim() || null,
+    order_number: parsed.data.order_number.trim() || null,
+    include_item: parsed.data.include_item === "1",
+    trip_modality: modality,
     origin_address: parsed.data.origin_address,
     destination_address: parsed.data.destination_address,
+    intermediate_address:
+      parsed.data.trip_modality === "viaje_intermedio"
+        ? parsed.data.intermediate_address.trim() || null
+        : null,
     scheduled_at: scheduledAt,
+    return_at: returnAt,
     status: "pendiente",
     canal_ingreso: "email",
   }

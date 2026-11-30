@@ -2,6 +2,14 @@ import { APP_TIME_ZONE, STORAGE_BUCKETS } from "@/lib/constants"
 
 export { STORAGE_BUCKETS }
 
+export function browserStorageUrl(signedUrl: string) {
+  const demoOrigin = process.env.NEX_ART_DEMO_PUBLIC_URL
+  if (!demoOrigin) return signedUrl
+
+  const url = new URL(signedUrl)
+  return new URL(url.pathname + url.search, demoOrigin).href
+}
+
 export function templateStoragePath(artId: string) {
   return `${artId}/voucher.pdf`
 }

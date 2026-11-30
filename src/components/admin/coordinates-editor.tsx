@@ -17,9 +17,12 @@ import {
 type EditableFieldKey = Exclude<keyof CoordinatesConfig, "section_offsets">
 
 const fields: { key: EditableFieldKey; label: string; image?: boolean }[] = [
+  { key: "order_number", label: "N° de orden" },
+  { key: "item", label: "Ítem / tramo" },
+  { key: "time", label: "Hora ida" },
+  { key: "return_time", label: "Hora retorno" },
   { key: "claim_number", label: "N° de siniestro" },
   { key: "date", label: "Fecha del traslado" },
-  { key: "time", label: "Hora ida" },
   { key: "patient_name", label: "Apellido y nombre" },
   { key: "dni", label: "DNI / CUIL" },
   { key: "origin", label: "Origen" },
@@ -37,7 +40,10 @@ function initialConfig(value: unknown): CoordinatesConfig {
   return {
     ...DEFAULT_COORDINATES_CONFIG,
     ...parsed.data,
+    order_number: parsed.data.order_number ?? DEFAULT_COORDINATES_CONFIG.order_number,
+    item: parsed.data.item ?? DEFAULT_COORDINATES_CONFIG.item,
     time: parsed.data.time ?? DEFAULT_COORDINATES_CONFIG.time,
+    return_time: parsed.data.return_time ?? DEFAULT_COORDINATES_CONFIG.return_time,
     signer_dni: parsed.data.signer_dni ?? DEFAULT_COORDINATES_CONFIG.signer_dni,
     gps: parsed.data.gps ?? DEFAULT_COORDINATES_CONFIG.gps,
     section_offsets:
@@ -83,7 +89,10 @@ export function CoordinatesEditor({ artId, value }: { artId: string; value: unkn
     setConfig({
       ...DEFAULT_COORDINATES_CONFIG,
       ...result.data,
+      order_number: result.data.order_number ?? DEFAULT_COORDINATES_CONFIG.order_number,
+      item: result.data.item ?? DEFAULT_COORDINATES_CONFIG.item,
       time: result.data.time ?? DEFAULT_COORDINATES_CONFIG.time,
+      return_time: result.data.return_time ?? DEFAULT_COORDINATES_CONFIG.return_time,
       signer_dni: result.data.signer_dni ?? DEFAULT_COORDINATES_CONFIG.signer_dni,
       gps: result.data.gps ?? DEFAULT_COORDINATES_CONFIG.gps,
       section_offsets:

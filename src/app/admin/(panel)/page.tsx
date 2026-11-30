@@ -5,7 +5,7 @@ import { TripShareButtons } from "@/components/admin/trip-share-buttons"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { INTAKE_CHANNELS, TRIP_STATUSES } from "@/lib/constants"
+import { INTAKE_CHANNELS, TRIP_MODALITY_LABELS, TRIP_STATUSES } from "@/lib/constants"
 import { TRIP_PAGE_SIZE, parseTripFilters, tripFilterQuery } from "@/lib/admin/filters"
 import { INTAKE_CHANNEL_LABELS, TRIP_STATUS_LABELS } from "@/lib/admin/labels"
 import { requireUser } from "@/lib/admin/session"
@@ -183,7 +183,10 @@ export default async function TripsPage({
                     <td className="px-3 py-3">
                       <p className="font-medium">{trip.patient_name}</p>
                       <p className="text-xs text-muted-foreground">
-                        DNI {trip.patient_dni} · Siniestro {trip.claim_number}
+                        DNI {trip.patient_dni}
+                        {trip.claim_number ? ` · Siniestro ${trip.claim_number}` : ""}
+                        {trip.order_number ? ` · Orden ${trip.order_number}` : ""}
+                        {" · "}{TRIP_MODALITY_LABELS[trip.trip_modality ?? "solo_ida"]}
                       </p>
                       <p className="text-xs text-muted-foreground">{artName.get(trip.art_id) ?? "ART"}</p>
                     </td>
