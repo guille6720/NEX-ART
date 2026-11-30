@@ -27,7 +27,7 @@ export const TRIP_MODALITY_LABELS: Record<(typeof TRIP_MODALITIES)[number], stri
   solo_ida: "Solo ida (1 voucher)",
   retorno_propio: "Ida y regreso por sus medios (solo firma la ida)",
   solo_retorno: "Solo retorno (1 voucher)",
-  ida_retorno: "Ida y retorno (2 vouchers)",
+  ida_retorno: "Ida y retorno (2 firmas, 2 vouchers)",
   viaje_intermedio: "Viaje intermedio (3 vouchers)",
 }
 

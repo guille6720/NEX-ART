@@ -1,7 +1,7 @@
 export const MAX_TEMPLATE_BYTES = 10 * 1024 * 1024
 export const MAX_SPREADSHEET_BYTES = 8 * 1024 * 1024
 
-const SPREADSHEET_EXTENSIONS = [".xlsx", ".xls", ".csv"] as const
+const SPREADSHEET_EXTENSIONS = [".xlsx", ".xls", ".csv", ".htm", ".html"] as const
 
 export function isPdfUpload(file: File) {
   const name = file.name.toLowerCase()
@@ -27,7 +27,9 @@ export function isSpreadsheetUpload(file: File) {
     type === "application/csv" ||
     type === "application/vnd.ms-excel" ||
     type === "application/octet-stream" ||
-    type === "text/plain"
+    type === "text/plain" ||
+    type === "text/html" ||
+    type === "application/xhtml+xml"
   return extensionOk && mimeOk
 }
 

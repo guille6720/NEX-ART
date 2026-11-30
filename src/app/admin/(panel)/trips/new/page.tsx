@@ -31,7 +31,7 @@ export default async function NewTripPage() {
           <TabsTrigger value="excel">Excel</TabsTrigger>
         </TabsList>
         <TabsContent value="web" className="pt-4">
-          <ManualTripForm hasArts={artOptions.length > 0} />
+          <ManualTripForm arts={artOptions} drivers={driverOptions} />
         </TabsContent>
         <TabsContent value="excel" className="pt-4">
           <ExcelImport arts={artOptions} drivers={driverOptions} />

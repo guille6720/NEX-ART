@@ -13,6 +13,8 @@ export const WEBHOOK_SECRET = "nex-art-local-demo-webhook";
 export const INBOUND_SENDER = "traslados@art-ejemplo.example";
 export const ART_ID = "00000000-0000-4000-8000-000000000001";
 export const DRIVER_ID = "00000000-0000-4000-8000-000000000002";
+/** Token fijo de la app del chofer demo (12–32 chars [a-z0-9]). */
+export const DRIVER_ACCESS_TOKEN = "demochauffeur01";
 export const PHONE_TRIP_ID = "00000000-0000-4000-8000-000000000010";
 /** Token fijo del traslado de prueba para celular (8–32 chars [a-z0-9]). */
 export const PHONE_TRIP_TOKEN = "demophone01";

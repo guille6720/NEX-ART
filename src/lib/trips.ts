@@ -1,3 +1,4 @@
+import { argentinaIsoHasClock, formatArgentina } from "@/lib/datetime"
 import { getAppUrl } from "@/lib/env"
 
 export function tripPublicPath(token: string) {
@@ -8,9 +9,21 @@ export function tripPublicUrl(token: string) {
   return `${getAppUrl()}${tripPublicPath(token)}`
 }
 
-export function whatsappTripMessage(patientName: string, token: string) {
+export function whatsappTripMessage(
+  patientName: string,
+  token: string,
+  scheduledAt?: string | null,
+) {
   const url = tripPublicUrl(token)
-  return `Paciente: ${patientName}\nEnlace para firmar el traslado: ${url}`
+  const lines = [`Paciente: ${patientName}`]
+  if (scheduledAt) {
+    const withTime = argentinaIsoHasClock(scheduledAt)
+    lines.push(
+      `${withTime ? "Fecha y hora del traslado" : "Fecha del traslado"}: ${formatArgentina(scheduledAt, withTime)}`,
+    )
+  }
+  lines.push(`Enlace para firmar: ${url}`)
+  return lines.join("\n")
 }
 
 export function whatsappHref(message: string, phone?: string | null) {

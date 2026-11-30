@@ -9,7 +9,12 @@ import { INTAKE_CHANNELS, TRIP_MODALITY_LABELS, TRIP_STATUSES } from "@/lib/cons
 import { TRIP_PAGE_SIZE, parseTripFilters, tripFilterQuery } from "@/lib/admin/filters"
 import { INTAKE_CHANNEL_LABELS, TRIP_STATUS_LABELS } from "@/lib/admin/labels"
 import { requireUser } from "@/lib/admin/session"
-import { argentinaDayEndIso, argentinaDayStartIso, formatArgentina } from "@/lib/datetime"
+import {
+  argentinaDayEndIso,
+  argentinaDayStartIso,
+  argentinaIsoHasClock,
+  formatArgentina,
+} from "@/lib/datetime"
 import { cn } from "cn"
 import type { TripStatus } from "@/types/database"
 
@@ -175,7 +180,10 @@ export default async function TripsPage({
                 (trips ?? []).map((trip) => (
                   <tr key={trip.id} className="border-t align-top">
                     <td className="px-3 py-3 whitespace-nowrap">
-                      {formatArgentina(trip.scheduled_at)}
+                      {formatArgentina(
+                        trip.scheduled_at,
+                        argentinaIsoHasClock(trip.scheduled_at),
+                      )}
                       <p className="text-xs text-muted-foreground">
                         {INTAKE_CHANNEL_LABELS[trip.canal_ingreso]}
                       </p>
@@ -183,7 +191,7 @@ export default async function TripsPage({
                     <td className="px-3 py-3">
                       <p className="font-medium">{trip.patient_name}</p>
                       <p className="text-xs text-muted-foreground">
-                        DNI {trip.patient_dni}
+                        {trip.patient_dni ? `DNI ${trip.patient_dni}` : "DNI pendiente"}
                         {trip.claim_number ? ` · Siniestro ${trip.claim_number}` : ""}
                         {trip.order_number ? ` · Orden ${trip.order_number}` : ""}
                         {" · "}{TRIP_MODALITY_LABELS[trip.trip_modality ?? "solo_ida"]}
@@ -213,6 +221,7 @@ export default async function TripsPage({
                       <TripShareButtons
                         token={trip.token}
                         patientName={trip.patient_name}
+                        scheduledAt={trip.scheduled_at}
                         phone={trip.driver_id ? driverPhone.get(trip.driver_id) : null}
                       />
                     </td>

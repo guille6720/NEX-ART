@@ -125,7 +125,7 @@ export async function processInboundEmail(
   const tripInsert: Database["public"]["Tables"]["trips"]["Insert"] = {
     art_id: artId!,
     patient_name: parsed.patient_name!,
-    patient_dni: parsed.patient_dni!,
+    patient_dni: parsed.patient_dni?.trim() || null,
     claim_number: parsed.claim_number?.trim() || null,
     order_number: null,
     include_item: false,

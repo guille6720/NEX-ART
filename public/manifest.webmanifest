@@ -1,0 +1,26 @@
+{
+  "name": "Traslados ART · Chofer",
+  "short_name": "Chofer ART",
+  "description": "Viajes asignados y firma de comprobantes de traslado.",
+  "start_url": "/chofer/",
+  "scope": "/chofer/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "es-AR",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

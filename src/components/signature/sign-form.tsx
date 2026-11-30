@@ -14,17 +14,34 @@ export function SignForm({
   token,
   patientName,
   patientDni,
+  dualSignatures = false,
+  outboundLabel = "Ida",
+  returnLabel = "Retorno",
+  outboundSummary,
+  returnSummary,
+  afterSignHref,
 }: {
   token: string
   patientName: string
-  patientDni: string
+  patientDni?: string | null
+  /** Ida + retorno en el mismo enlace (modality ida_retorno). */
+  dualSignatures?: boolean
+  outboundLabel?: string
+  returnLabel?: string
+  outboundSummary?: string | null
+  returnSummary?: string | null
+  /** Si está, navega ahí después de firmar (app del chofer). */
+  afterSignHref?: string | null
 }) {
   const router = useRouter()
-  const padRef = useRef<SignaturePadHandle | null>(null)
+  const outboundPadRef = useRef<SignaturePadHandle | null>(null)
+  const returnPadRef = useRef<SignaturePadHandle | null>(null)
   const [relation, setRelation] = useState<SignerRelation>("titular")
   const [signerName, setSignerName] = useState(patientName)
   const [signerDni, setSignerDni] = useState("")
-  const [emptyPad, setEmptyPad] = useState(true)
+  const [patientDniValue, setPatientDniValue] = useState(patientDni ?? "")
+  const [emptyOutbound, setEmptyOutbound] = useState(true)
+  const [emptyReturn, setEmptyReturn] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
@@ -67,13 +84,22 @@ export function SignForm({
 
   async function submit() {
     setError(null)
-    const signature = padRef.current?.toPngDataUrl()
+    const signature = outboundPadRef.current?.toPngDataUrl()
     if (!signature) {
-      setError("Falta la firma en el lienzo.")
+      setError(`Falta la firma de ${outboundLabel.toLowerCase()}.`)
+      return
+    }
+    const returnSignature = dualSignatures ? returnPadRef.current?.toPngDataUrl() : null
+    if (dualSignatures && !returnSignature) {
+      setError(`Falta la firma de ${returnLabel.toLowerCase()}.`)
       return
     }
     if (!signerName.trim()) {
       setError("Ingresá el nombre de quien firma.")
+      return
+    }
+    if (patientDniValue.replace(/\D/g, "").length < 6) {
+      setError("Ingresá o corregí el DNI del paciente.")
       return
     }
     if (relation === "familiar_acompanante" && signerDni.replace(/\D/g, "").length < 6) {
@@ -91,7 +117,10 @@ export function SignForm({
           signer_relation: relation,
           signer_name: signerName.trim(),
           signer_dni: relation === "familiar_acompanante" ? signerDni : null,
+          patient_dni: patientDniValue,
           signature_png: signature,
+          signature_png_return: dualSignatures ? returnSignature : null,
+          require_return_signature: dualSignatures,
           gps,
         }),
       })
@@ -105,6 +134,11 @@ export function SignForm({
         return
       }
 
+      if (afterSignHref) {
+        router.push(afterSignHref)
+        router.refresh()
+        return
+      }
       router.refresh()
     } catch {
       setError("Hubo un problema de red. Probá de nuevo.")
@@ -113,8 +147,29 @@ export function SignForm({
     }
   }
 
+  const canSubmit = !pending && !emptyOutbound && (!dualSignatures || !emptyReturn)
+
   return (
     <div className="grid gap-5">
+      <div className="grid gap-1.5">
+        <Label htmlFor="patient_dni" className="text-neutral-900">
+          DNI del paciente
+        </Label>
+        <Input
+          id="patient_dni"
+          value={patientDniValue}
+          onChange={(event) => setPatientDniValue(event.target.value)}
+          className="h-12 border-2 border-neutral-300 bg-white text-base"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="Completá o corregí el DNI"
+          required
+        />
+        <p className="text-xs text-neutral-500">
+          Podés cargarlo o modificarlo acá si vino vacío o incorrecto.
+        </p>
+      </div>
+
       <fieldset className="grid gap-2">
         <legend className="text-sm font-semibold text-neutral-900">¿Quién firma?</legend>
         <label className="flex min-h-12 items-center gap-3 rounded-xl border-2 border-neutral-300 bg-white px-3 py-2 has-[:checked]:border-neutral-950">
@@ -168,16 +223,25 @@ export function SignForm({
             required
           />
         </div>
-      ) : (
-        <p className="text-sm text-neutral-600">
-          Paciente titular: DNI {patientDni}. No hace falta cargarlo de nuevo.
-        </p>
-      )}
+      ) : null}
 
       <div className="grid gap-2">
-        <p className="text-sm font-semibold text-neutral-900">Firma</p>
-        <SignaturePad ref={padRef} onEmptyChange={setEmptyPad} />
+        <p className="text-sm font-semibold text-neutral-900">Firma {outboundLabel}</p>
+        {outboundSummary ? (
+          <p className="text-xs leading-5 text-neutral-500">{outboundSummary}</p>
+        ) : null}
+        <SignaturePad ref={outboundPadRef} onEmptyChange={setEmptyOutbound} />
       </div>
+
+      {dualSignatures ? (
+        <div className="grid gap-2">
+          <p className="text-sm font-semibold text-neutral-900">Firma {returnLabel}</p>
+          {returnSummary ? (
+            <p className="text-xs leading-5 text-neutral-500">{returnSummary}</p>
+          ) : null}
+          <SignaturePad ref={returnPadRef} onEmptyChange={setEmptyReturn} />
+        </div>
+      ) : null}
 
       {error ? (
         <p className="rounded-xl border-2 border-red-700 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
@@ -188,10 +252,14 @@ export function SignForm({
       <Button
         type="button"
         className="h-12 text-base"
-        disabled={pending || emptyPad}
+        disabled={!canSubmit}
         onClick={submit}
       >
-        {pending ? "Confirmando…" : "Confirmar y finalizar viaje"}
+        {pending
+          ? "Confirmando…"
+          : dualSignatures
+            ? "Confirmar ida y retorno"
+            : "Confirmar y finalizar viaje"}
       </Button>
       {!localDemo && (
         <p className="text-xs leading-5 text-neutral-500">

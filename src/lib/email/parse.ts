@@ -116,10 +116,9 @@ export function missingTripIssues(fields: ParsedTripFields, artId: string | null
   const issues: string[] = []
   if (!artId) issues.push("No se pudo identificar la ART con certeza.")
   if (!fields.patient_name) issues.push("Falta el nombre del paciente.")
-  if (!fields.patient_dni || fields.patient_dni.length < 6) issues.push("Falta un DNI válido.")
   if (!fields.origin_address) issues.push("Falta el origen.")
   if (!fields.destination_address) issues.push("Falta el destino.")
-  if (!fields.scheduled_at) issues.push("Falta la fecha/hora del traslado.")
+  if (!fields.scheduled_at) issues.push("Falta la fecha del traslado.")
   return issues
 }
 

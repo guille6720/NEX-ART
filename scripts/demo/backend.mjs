@@ -39,10 +39,10 @@ function newRow(table, values) {
   const now = new Date().toISOString();
   const defaults = {
     arts: { cuit: null, inbound_emails: [], template_pdf_url: null, coordinates_config: null },
-    drivers: { phone: null, active: true },
+    drivers: { phone: null, active: true, access_token: randomBytes(12).toString("hex") },
     trips: {
       token: randomBytes(12).toString("hex"), status: "pendiente", canal_ingreso: "web",
-      order_number: null, claim_number: null, include_item: false,
+      order_number: null, return_order_number: null, claim_number: null, include_item: false,
       trip_modality: "solo_ida", intermediate_address: null, return_at: null,
       driver_id: null, signer_name: null, signer_dni: null, signer_relation: null,
       signed_at: null, signed_pdf_url: null, gps_coords: null,

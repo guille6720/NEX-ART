@@ -16,6 +16,40 @@ export function argentinaLocalInputToIso(value: string) {
   )
 }
 
+/** Acepta `YYYY-MM-DD` o `YYYY-MM-DDTHH:mm`. Sin hora usa 00:00 (no se estampa en el voucher). */
+export function argentinaDateOrDateTimeToIso(value: string) {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return argentinaLocalInputToIso(`${trimmed}T00:00`)
+  }
+  return argentinaLocalInputToIso(trimmed)
+}
+
+export function combineArgentinaDateAndTime(date: string, time?: string | null) {
+  const day = date.trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null
+  const clock = (time ?? "").trim()
+  if (!clock) return argentinaLocalInputToIso(`${day}T00:00`)
+  if (!/^\d{2}:\d{2}$/.test(clock)) return null
+  return argentinaLocalInputToIso(`${day}T${clock}`)
+}
+
+/** True si el ISO tiene hora distinta de 00:00 en Argentina (hora cargada a propósito). */
+export function argentinaIsoHasClock(iso: string) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return false
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: APP_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date)
+  const hour = parts.find((part) => part.type === "hour")?.value ?? "00"
+  const minute = parts.find((part) => part.type === "minute")?.value ?? "00"
+  return !(hour === "00" && minute === "00")
+}
+
 export function buildArgentinaIso(
   year: number,
   month: number,

@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { parseArgs } from "node:util";
@@ -11,6 +10,7 @@ import {
   API_URL,
   APP_PORT,
   APP_URL,
+  DRIVER_ACCESS_TOKEN,
   EMAIL,
   HOST,
   PASSWORD,
@@ -27,7 +27,8 @@ if (publicUrl && (publicUrl.protocol !== "https:" || publicUrl.href !== `${publi
   throw new Error("Usá una URL HTTPS sin ruta para la demo online.");
 }
 const url = publicUrl?.origin ?? APP_URL;
-const password = publicUrl ? randomBytes(12).toString("base64url") : PASSWORD;
+// Misma clave fija en local y ngrok: si cambia en cada reinicio nadie puede entrar.
+const password = process.env.NEX_ART_DEMO_PASSWORD?.trim() || PASSWORD;
 const template = values.voucher ? await readFile(values.voucher) : undefined;
 if (template) await PDFDocument.load(template);
 const env = {
@@ -72,12 +73,14 @@ try {
     console.log(`Usuario de prueba: ${EMAIL} · Contraseña de prueba: ${password}`);
     if (publicUrl) {
       const signUrl = `${url}/v/${PHONE_TRIP_TOKEN}`;
-      console.log(`\nTraslado listo para el celular:`);
-      console.log(`  Firma: ${signUrl}`);
-      console.log(`  WhatsApp: https://wa.me/?text=${encodeURIComponent(`Hola. Firmá el traslado de prueba acá: ${signUrl}`)}`);
+      const driverAppUrl = `${url}/chofer/${DRIVER_ACCESS_TOKEN}`;
+      console.log(`\nApp del chofer (instalar en el celular):`);
+      console.log(`  ${driverAppUrl}`);
+      console.log(`\nTraslado de prueba:`);
+      console.log(`  Firma directa: ${signUrl}`);
       console.log(`  (En el túnel gratuito de ngrok puede aparecer un aviso; tocá Visit Site.)\n`);
     } else {
-      console.log();
+      console.log(`App del chofer: ${url}/chofer/${DRIVER_ACCESS_TOKEN}\n`);
     }
     process.exitCode = await runNext(["start", "--hostname", HOST, "--port", String(APP_PORT)]);
   }

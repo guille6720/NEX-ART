@@ -11,8 +11,8 @@ const modules = [
   },
   {
     icon: PenLine,
-    title: "Firma en el celular",
-    text: "El chofer abre /v/{token}. El paciente firma con el dedo o un stylus. El viaje no se puede editar.",
+    title: "App del chofer",
+    text: "Le enviás el link de la app, le asignás viajes y el paciente firma en el celular. El voucher queda en el panel.",
   },
   {
     icon: FileArchive,

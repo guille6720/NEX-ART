@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Local test captures and vouchers
 /tmp/
+
+# Supabase CLI local link state
+supabase/.temp/

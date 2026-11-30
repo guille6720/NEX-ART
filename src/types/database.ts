@@ -30,6 +30,8 @@ export type Driver = {
   type: DriverType
   phone: string | null
   active: boolean
+  /** Token del portal instalable /chofer/{access_token}. */
+  access_token: string
 }
 
 export type Trip = {
@@ -38,9 +40,10 @@ export type Trip = {
   art_id: string
   driver_id: string | null
   patient_name: string
-  patient_dni: string
+  patient_dni: string | null
   claim_number: string | null
   order_number: string | null
+  return_order_number: string | null
   include_item: boolean
   trip_modality: TripModality
   origin_address: string
@@ -112,6 +115,7 @@ export type Database = {
           type: DriverType
           phone?: string | null
           active?: boolean
+          access_token?: string
         }
         Update: {
           id?: string
@@ -119,6 +123,7 @@ export type Database = {
           type?: DriverType
           phone?: string | null
           active?: boolean
+          access_token?: string
         }
         Relationships: []
       }
@@ -130,9 +135,10 @@ export type Database = {
           art_id: string
           driver_id?: string | null
           patient_name: string
-          patient_dni: string
+          patient_dni?: string | null
           claim_number?: string | null
           order_number?: string | null
+          return_order_number?: string | null
           include_item?: boolean
           trip_modality?: TripModality
           origin_address: string
@@ -156,9 +162,10 @@ export type Database = {
           art_id?: string
           driver_id?: string | null
           patient_name?: string
-          patient_dni?: string
+          patient_dni?: string | null
           claim_number?: string | null
           order_number?: string | null
+          return_order_number?: string | null
           include_item?: boolean
           trip_modality?: TripModality
           origin_address?: string

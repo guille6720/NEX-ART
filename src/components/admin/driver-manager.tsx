@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { saveDriver } from "@/app/admin/actions/drivers"
+import { DriverAppShare } from "@/components/admin/driver-app-share"
 import { Field, controlClassName } from "@/components/admin/field"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -115,6 +116,7 @@ export function DriverManager({ drivers }: { drivers: Driver[] }) {
               <th className="px-3 py-2 font-medium">Nombre</th>
               <th className="px-3 py-2 font-medium">Tipo</th>
               <th className="px-3 py-2 font-medium">Teléfono</th>
+              <th className="px-3 py-2 font-medium">App celular</th>
               <th className="px-3 py-2 font-medium">Estado</th>
               <th className="px-3 py-2 font-medium" />
             </tr>
@@ -122,7 +124,7 @@ export function DriverManager({ drivers }: { drivers: Driver[] }) {
           <tbody>
             {drivers.length === 0 ? (
               <tr>
-                <td className="px-3 py-6 text-muted-foreground" colSpan={5}>
+                <td className="px-3 py-6 text-muted-foreground" colSpan={6}>
                   Todavía no hay choferes.
                 </td>
               </tr>
@@ -132,6 +134,17 @@ export function DriverManager({ drivers }: { drivers: Driver[] }) {
                   <td className="px-3 py-2 font-medium">{driver.name}</td>
                   <td className="px-3 py-2">{DRIVER_TYPE_LABELS[driver.type]}</td>
                   <td className="px-3 py-2">{driver.phone || "—"}</td>
+                  <td className="px-3 py-2">
+                    {driver.access_token ? (
+                      <DriverAppShare
+                        name={driver.name}
+                        accessToken={driver.access_token}
+                        phone={driver.phone}
+                      />
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                   <td className="px-3 py-2">
                     <Badge variant={driver.active ? "secondary" : "outline"}>
                       {driver.active ? "Activo" : "Inactivo"}

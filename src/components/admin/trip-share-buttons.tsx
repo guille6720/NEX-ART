@@ -13,19 +13,21 @@ const publicDemo = process.env.NEXT_PUBLIC_NEX_ART_DEMO_PUBLIC === "1"
 export function TripShareButtons({
   token,
   patientName,
+  scheduledAt,
   phone,
 }: {
   token: string
   patientName: string
+  scheduledAt?: string | null
   phone?: string | null
 }) {
   const [copied, setCopied] = useState(false)
-  const message = whatsappTripMessage(patientName, token)
+  const message = whatsappTripMessage(patientName, token, scheduledAt)
 
   async function copy() {
     await navigator.clipboard.writeText(message)
     setCopied(true)
-    toast.success("Mensaje con nombre y enlace copiado")
+    toast.success("Mensaje para el chofer copiado")
     window.setTimeout(() => setCopied(false), 1500)
   }
 

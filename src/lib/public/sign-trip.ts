@@ -89,6 +89,7 @@ export async function signTripByToken(
 
   const signedAt = new Date()
   const gpsCoords = formatGpsCoords(body.gps)
+  const patientDni = normalizeDni(body.patient_dni)
   const signerDni =
     body.signer_relation === "familiar_acompanante"
       ? normalizeDni(body.signer_dni ?? "")
@@ -107,15 +108,33 @@ export async function signTripByToken(
     return { ok: false, status: 400, error: "La firma está vacía o no es un PNG válido." }
   }
 
+  const needsReturnSignature =
+    body.require_return_signature || (trip.trip_modality ?? "solo_ida") === "ida_retorno"
+  let returnSignaturePng: Uint8Array | null = null
+  if (needsReturnSignature) {
+    if (!body.signature_png_return) {
+      return { ok: false, status: 400, error: "Falta la firma del retorno." }
+    }
+    try {
+      returnSignaturePng = decodePngDataUrl(body.signature_png_return)
+    } catch {
+      return { ok: false, status: 400, error: "La firma del retorno no es un PNG válido." }
+    }
+    if (returnSignaturePng.byteLength < 80 || !assertPngMagic(returnSignaturePng)) {
+      return { ok: false, status: 400, error: "La firma del retorno está vacía o no es válida." }
+    }
+  }
+
   let stampedPdf: Uint8Array
   try {
     stampedPdf = await stampTripVoucher({
       templateBytes: new Uint8Array(await templateFile.arrayBuffer()),
       coordinates,
       patientName: trip.patient_name,
-      patientDni: trip.patient_dni,
+      patientDni,
       claimNumber: trip.claim_number ?? "",
       orderNumber: trip.order_number,
+      returnOrderNumber: trip.return_order_number,
       includeItem: trip.include_item ?? false,
       tripModality: trip.trip_modality ?? "solo_ida",
       originAddress: trip.origin_address,
@@ -129,6 +148,7 @@ export async function signTripByToken(
       signedAt,
       gpsCoords,
       signaturePng,
+      returnSignaturePng,
     })
   } catch (stampError) {
     const message =
@@ -156,6 +176,7 @@ export async function signTripByToken(
     .from("trips")
     .update({
       status: "firmado",
+      patient_dni: patientDni,
       signer_name: signerName,
       signer_dni: signerDni,
       signer_relation: body.signer_relation,

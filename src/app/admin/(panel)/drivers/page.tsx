@@ -18,7 +18,8 @@ export default async function DriversPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Choferes</h1>
         <p className="text-sm text-muted-foreground">
-          Particulares y agencias. Solo los activos aparecen para asignar un traslado.
+          Particulares y agencias. Desde acá les mandás el link de la app para el celular; solo los
+          activos aparecen para asignar viajes.
         </p>
       </div>
       {error ? (

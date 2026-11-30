@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { importTripsSchema, tripFormSchema } from "@/lib/admin/schemas"
 import { requireUser } from "@/lib/admin/session"
-import { argentinaLocalInputToIso } from "@/lib/datetime"
+import { argentinaDateOrDateTimeToIso } from "@/lib/datetime"
 import { needsScheduledReturn } from "@/lib/constants"
 import { parseTripText } from "@/lib/admin/parse-trip-text"
 import { resolveArtFromEmail } from "@/lib/email/resolve-art"
@@ -17,6 +17,7 @@ export type CreatedTripLink = {
   token: string
   patient_name: string
   claim_number: string | null
+  scheduled_at: string
 }
 
 type CreatedManualTrip = CreatedTripLink & { trip_modality: TripModality }
@@ -38,27 +39,43 @@ export async function createTrip(
     .select("id, name, cuit, inbound_emails, template_pdf_url")
   if (artError) return failure("No se pudieron consultar las plantillas de las ART.")
   if (!arts?.length) return failure("Cargá una ART con su plantilla PDF para generar el voucher.")
+
+  const artIdHint = String(formData.get("art_id") ?? "").trim()
+  const selectedArt = arts.find((candidate) => candidate.id === artIdHint) ?? null
   const { art: matchedArt } = resolveArtFromEmail({
-    arts, artIdHint: null, artNameHint: artName, artCuitHint: artCuit,
-    fromEmail: null, subject: null, bodyText: rawText,
+    arts,
+    artIdHint: selectedArt?.id ?? null,
+    artNameHint: artName,
+    artCuitHint: artCuit,
+    fromEmail: null,
+    subject: null,
+    bodyText: rawText,
   })
-  const art = matchedArt
-    ? arts.find((candidate) => candidate.id === matchedArt.id)
-    : arts.length === 1 && !artName && !artCuit ? arts[0] : null
+  const art = selectedArt
+    ?? (matchedArt ? arts.find((candidate) => candidate.id === matchedArt.id) : null)
+    ?? (arts.length === 1 ? arts[0] : null)
   if (!art) {
-    return failure("No pude identificar la ART. Agregá «ART: nombre» en el texto.", {
-      trip_text: "Usá el nombre con el que figura en el panel de ARTs.",
+    return failure("Elegí una ART o agregá «ART: nombre» en el texto.", {
+      art_id: "Seleccioná la ART del traslado.",
     })
   }
-  if (!art.template_pdf_url) return failure("La ART identificada todavía necesita una plantilla PDF.")
+  if (!art.template_pdf_url) return failure("La ART elegida todavía necesita una plantilla PDF.")
+
+  const driverIdRaw = String(formData.get("driver_id") ?? "").trim()
+  const driverId = driverIdRaw && z.uuid().safeParse(driverIdRaw).success ? driverIdRaw : null
+  if (driverId) {
+    const driverError = await assertActiveDriver(supabase, driverId)
+    if (driverError) return failure(driverError)
+  }
 
   const parsed = tripFormSchema.safeParse({
     art_id: art.id,
-    driver_id: null,
+    driver_id: driverId,
     patient_name: String(formData.get("patient_name") ?? ""),
     patient_dni: String(formData.get("patient_dni") ?? ""),
     claim_number: String(formData.get("claim_number") ?? ""),
     order_number: String(formData.get("order_number") ?? ""),
+    return_order_number: String(formData.get("return_order_number") ?? ""),
     include_item: String(formData.get("include_item") ?? "0") === "1" ? "1" : "0",
     trip_modality: String(formData.get("trip_modality") ?? ""),
     origin_address: String(formData.get("origin_address") ?? ""),
@@ -72,36 +89,66 @@ export async function createTrip(
     return failure("Revisá el formulario.", fieldErrorsFromZod(parsed.error.issues))
   }
 
-  const scheduledAt = argentinaLocalInputToIso(parsed.data.scheduled_local)
-  if (!scheduledAt) return failure("La fecha de ida no es válida.")
+  const scheduledAt = argentinaDateOrDateTimeToIso(parsed.data.scheduled_local)
+  if (!scheduledAt) return failure("La fecha de traslado no es válida.")
 
   const modality = parsed.data.trip_modality
-  const needsReturn = needsScheduledReturn(modality)
-  const returnAt = needsReturn ? argentinaLocalInputToIso(parsed.data.return_local) : null
-  if (needsReturn && !returnAt) {
+  const returnAt = parsed.data.return_local.trim()
+    ? argentinaDateOrDateTimeToIso(parsed.data.return_local)
+    : null
+  if (parsed.data.return_local.trim() && !returnAt) {
     return failure("La fecha de retorno no es válida.")
   }
+  if (modality === "ida_retorno_separado" && !returnAt) {
+    return failure("Para firmas separadas hace falta la fecha/hora de retorno.")
+  }
+
+  const outboundOrder = parsed.data.order_number.trim()
+  const returnOrder = parsed.data.return_order_number.trim() || outboundOrder
 
   let records: TripInsert[]
   if (modality === "ida_retorno_separado") {
-    if (!returnAt) return failure("Ingresá la hora del retorno.")
     records = [
-      tripPayload({ ...parsed.data, trip_modality: "solo_ida" }, scheduledAt, null, "web"),
-      tripPayload({
-        ...parsed.data,
-        trip_modality: "solo_retorno",
-        origin_address: parsed.data.destination_address,
-        destination_address: parsed.data.origin_address,
-      }, returnAt, null, "web"),
+      tripPayload(
+        { ...parsed.data, order_number: outboundOrder, return_order_number: "", trip_modality: "solo_ida" },
+        scheduledAt,
+        null,
+        "web",
+      ),
+      tripPayload(
+        {
+          ...parsed.data,
+          order_number: returnOrder,
+          return_order_number: "",
+          trip_modality: "solo_retorno",
+          origin_address: parsed.data.destination_address,
+          destination_address: parsed.data.origin_address,
+        },
+        returnAt!,
+        null,
+        "web",
+      ),
     ]
   } else {
-    records = [tripPayload({ ...parsed.data, trip_modality: modality }, scheduledAt, returnAt, "web")]
+    records = [
+      tripPayload(
+        {
+          ...parsed.data,
+          order_number: outboundOrder,
+          return_order_number: modality === "ida_retorno" ? returnOrder : "",
+          trip_modality: modality,
+        },
+        scheduledAt,
+        needsScheduledReturn(modality) ? returnAt ?? scheduledAt : null,
+        "web",
+      ),
+    ]
   }
 
   const { data, error } = await supabase
     .from("trips")
     .insert(records)
-    .select("token, patient_name, claim_number, trip_modality")
+    .select("token, patient_name, claim_number, trip_modality, scheduled_at")
 
   if (error || !data?.length) return failure(error?.message ?? "No se pudo crear el traslado.")
   revalidatePath("/admin")
@@ -147,9 +194,9 @@ export async function importTrips(input: unknown): Promise<
           patient_name: row.patient_name,
           patient_dni: row.patient_dni,
           claim_number: row.claim_number ?? "",
-          order_number: "",
+          order_number: row.order_number ?? "",
           include_item: "0",
-          trip_modality: "solo_ida",
+          trip_modality: row.trip_modality ?? "solo_ida",
           origin_address: row.origin_address,
           destination_address: row.destination_address,
           intermediate_address: "",
@@ -163,7 +210,7 @@ export async function importTrips(input: unknown): Promise<
     const { data, error } = await supabase
       .from("trips")
       .insert(payload.map((item) => item.trip))
-      .select("token, patient_name, claim_number")
+      .select("token, patient_name, claim_number, scheduled_at")
 
     if (!error && data) {
       created.push(...data)
@@ -174,7 +221,7 @@ export async function importTrips(input: unknown): Promise<
       const single = await supabase
         .from("trips")
         .insert(item.trip)
-        .select("token, patient_name, claim_number")
+        .select("token, patient_name, claim_number, scheduled_at")
         .single()
 
       if (single.error || !single.data) {
@@ -256,6 +303,7 @@ function tripPayload(
     patient_dni: string
     claim_number?: string
     order_number?: string
+    return_order_number?: string
     include_item?: "0" | "1"
     trip_modality: TripModality
     origin_address: string
@@ -268,13 +316,16 @@ function tripPayload(
 ): TripInsert {
   const claim = (input.claim_number ?? "").trim()
   const order = (input.order_number ?? "").trim()
+  const returnOrder = (input.return_order_number ?? "").trim()
   return {
     art_id: input.art_id,
     driver_id: input.driver_id,
     patient_name: input.patient_name,
-    patient_dni: input.patient_dni,
+    patient_dni: input.patient_dni.trim() || null,
     claim_number: claim || null,
     order_number: order || null,
+    return_order_number:
+      input.trip_modality === "ida_retorno" ? returnOrder || order || null : null,
     include_item: input.include_item === "1",
     trip_modality: input.trip_modality,
     origin_address: input.origin_address,

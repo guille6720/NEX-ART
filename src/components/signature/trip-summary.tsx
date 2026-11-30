@@ -1,6 +1,10 @@
-import { formatArgentina } from "@/lib/datetime"
+import { argentinaIsoHasClock, formatArgentina } from "@/lib/datetime"
 import { TRIP_MODALITY_LABELS } from "@/lib/constants"
 import type { TripModality } from "@/types/database"
+
+function formatTripWhen(iso: string) {
+  return formatArgentina(iso, argentinaIsoHasClock(iso))
+}
 
 export function TripSummary({
   artName,
@@ -8,6 +12,7 @@ export function TripSummary({
   patientDni,
   claimNumber,
   orderNumber,
+  returnOrderNumber,
   tripModality,
   originAddress,
   destinationAddress,
@@ -17,9 +22,10 @@ export function TripSummary({
 }: {
   artName: string
   patientName: string
-  patientDni: string
+  patientDni?: string | null
   claimNumber?: string | null
   orderNumber?: string | null
+  returnOrderNumber?: string | null
   tripModality?: TripModality | null
   originAddress: string
   destinationAddress: string
@@ -28,20 +34,54 @@ export function TripSummary({
   returnAt?: string | null
 }) {
   const modality = tripModality ?? "solo_ida"
+  const scheduledLabel = modality === "solo_retorno"
+    ? argentinaIsoHasClock(scheduledAt)
+      ? "Fecha / Hora retorno"
+      : "Fecha retorno"
+    : argentinaIsoHasClock(scheduledAt)
+      ? "Fecha / Hora ida"
+      : "Fecha ida"
+  const orderRows =
+    modality === "ida_retorno" && (orderNumber || returnOrderNumber)
+      ? [
+          ...(orderNumber ? [{ label: "Nº de Orden ida", value: orderNumber }] : []),
+          ...((returnOrderNumber || orderNumber)
+            ? [
+                {
+                  label: "Nº de Orden retorno",
+                  value: returnOrderNumber || orderNumber || "",
+                },
+              ]
+            : []),
+        ]
+      : orderNumber
+        ? [{ label: "Nº de Orden", value: orderNumber }]
+        : []
+
   const rows = [
     { label: "ART / Empresa", value: artName },
-    ...(orderNumber ? [{ label: "Nº de Orden", value: orderNumber }] : []),
+    ...orderRows,
     { label: "Tipo de viaje", value: TRIP_MODALITY_LABELS[modality] },
     ...(claimNumber ? [{ label: "Nº de Siniestro", value: claimNumber }] : []),
     { label: "Apellido y Nombre", value: patientName },
-    { label: "DNI/CUIL/CUIT", value: patientDni },
+    {
+      label: "DNI/CUIL/CUIT",
+      value: patientDni?.trim() ? patientDni : "Se completa al firmar",
+    },
     { label: "Origen del viaje", value: originAddress },
     ...(intermediateAddress
       ? [{ label: "Parada intermedia", value: intermediateAddress }]
       : []),
     { label: "Destino del viaje", value: destinationAddress },
-    { label: modality === "solo_retorno" ? "Fecha / Hora retorno" : "Fecha / Hora ida", value: formatArgentina(scheduledAt) },
-    ...(returnAt ? [{ label: "Hora retorno", value: formatArgentina(returnAt) }] : []),
+    { label: scheduledLabel, value: formatTripWhen(scheduledAt) },
+    ...(returnAt
+      ? [
+          {
+            label: argentinaIsoHasClock(returnAt) ? "Hora retorno" : "Fecha retorno",
+            value: formatTripWhen(returnAt),
+          },
+        ]
+      : []),
   ]
 
   return (

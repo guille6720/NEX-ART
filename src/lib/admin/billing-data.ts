@@ -38,6 +38,7 @@ function mapTrip(row: BillingTripRow): BillingTrip {
     patient_dni: row.patient_dni,
     claim_number: row.claim_number ?? null,
     order_number: row.order_number ?? null,
+    return_order_number: row.return_order_number ?? null,
     include_item: row.include_item ?? false,
     trip_modality: row.trip_modality ?? "solo_ida",
     origin_address: row.origin_address,

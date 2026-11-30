@@ -9,6 +9,7 @@ import {
   type PdfTextField,
 } from "@/lib/pdf/coordinates"
 import { APP_TIME_ZONE } from "@/lib/constants"
+import { argentinaIsoHasClock } from "@/lib/datetime"
 import {
   buildTripLegs,
   sectionOffsetsForModality,
@@ -26,9 +27,11 @@ export type StampTripInput = {
   templateBytes: Uint8Array
   coordinates: CoordinatesConfig
   patientName: string
-  patientDni: string
+  patientDni: string | null
   claimNumber: string
   orderNumber?: string | null
+  /** Nº de Orden del ejemplar de retorno (si la ART usa uno distinto). */
+  returnOrderNumber?: string | null
   includeItem?: boolean
   tripModality?: TripModality
   originAddress: string
@@ -42,6 +45,8 @@ export type StampTripInput = {
   signedAt: Date
   gpsCoords: string | null
   signaturePng: Uint8Array
+  /** Firma del retorno; si falta se reutiliza signaturePng. */
+  returnSignaturePng?: Uint8Array | null
 }
 
 /**
@@ -76,10 +81,17 @@ export async function stampTripVoucher(input: StampTripInput) {
     returnAt: input.returnAt,
   })
   const isReturnOnly = modality === "solo_retorno"
-  const outboundTime = isReturnOnly ? "" : splitArgentinaDateTime(input.scheduledAt).time
+  const outboundTime =
+    isReturnOnly || !argentinaIsoHasClock(input.scheduledAt)
+      ? ""
+      : splitArgentinaDateTime(input.scheduledAt).time
   const returnAt = isReturnOnly ? input.scheduledAt : input.returnAt
-  const returnTime = returnAt ? splitArgentinaDateTime(returnAt).time : ""
-  const signatureImage = await pdf.embedPng(input.signaturePng)
+  const returnTime =
+    returnAt && argentinaIsoHasClock(returnAt) ? splitArgentinaDateTime(returnAt).time : ""
+  const outboundSignature = await pdf.embedPng(input.signaturePng)
+  const returnSignature = input.returnSignaturePng?.byteLength
+    ? await pdf.embedPng(input.returnSignaturePng)
+    : outboundSignature
   const hasPrintedDateSlashes =
     createHash("sha256").update(input.templateBytes).digest("hex") ===
     VOUCHER_WITH_PRINTED_DATE_SLASHES_SHA256
@@ -88,11 +100,15 @@ export async function stampTripVoucher(input: StampTripInput) {
     const leg = legs[index] ?? legs[legs.length - 1]
     if (!leg) return
     const coords = withSectionOffset(base, offsetY)
-    stampSection(page, font, coords, input, leg, {
+    const isReturnLeg = leg.label === "Retorno" || (modality === "ida_retorno" && index === 1)
+    const orderForLeg = isReturnLeg
+      ? (input.returnOrderNumber?.trim() || input.orderNumber)
+      : input.orderNumber
+    stampSection(page, font, coords, { ...input, orderNumber: orderForLeg }, leg, {
       outboundTime,
       returnTime,
       isReturnOnly,
-      signatureImage,
+      signatureImage: isReturnLeg ? returnSignature : outboundSignature,
       hasPrintedDateSlashes,
     })
   })
@@ -124,7 +140,7 @@ function stampSection(
   if (coords.item && leg.item) {
     drawField(page, font, coords.item, sanitizePdfText(leg.item))
   }
-  if (coords.time && !extras.isReturnOnly) {
+  if (coords.time && !extras.isReturnOnly && extras.outboundTime) {
     drawField(page, font, coords.time, sanitizePdfText(extras.outboundTime))
   }
   if (coords.return_time && extras.returnTime) {
@@ -146,13 +162,16 @@ function stampSection(
     })
   } else {
     const hasTimeField = extras.isReturnOnly ? coords.return_time : coords.time
-    const dateText = hasTimeField ? scheduled.date : `${scheduled.date} ${scheduled.time}`.trim()
+    const clock = argentinaIsoHasClock(leg.at) ? scheduled.time : ""
+    const dateText = hasTimeField || !clock
+      ? scheduled.date
+      : `${scheduled.date} ${clock}`.trim()
     drawField(page, font, coords.date, sanitizePdfText(dateText))
   }
 
   // Apellido y Nombre | DNI · Origen · Destino (del ítem/tramo)
   drawField(page, font, coords.patient_name, sanitizePdfText(input.patientName))
-  drawField(page, font, coords.dni, sanitizePdfText(input.patientDni))
+  drawField(page, font, coords.dni, sanitizePdfText(input.patientDni ?? ""))
   drawField(page, font, coords.origin, sanitizePdfText(leg.origin))
   drawField(page, font, coords.destination, sanitizePdfText(leg.destination))
 

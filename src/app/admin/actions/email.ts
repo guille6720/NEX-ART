@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { tripFormSchema } from "@/lib/admin/schemas"
 import { requireUser } from "@/lib/admin/session"
-import { argentinaLocalInputToIso } from "@/lib/datetime"
+import { argentinaDateOrDateTimeToIso } from "@/lib/datetime"
 import { needsScheduledReturn } from "@/lib/constants"
 import { failure, fieldErrorsFromZod, type ActionResult } from "@/lib/admin/labels"
 import type { Database } from "@/types/database"
@@ -27,7 +27,7 @@ export async function dismissEmailIntake(intakeId: string): Promise<ActionResult
 export async function createTripFromEmailIntake(
   intakeId: string,
   formData: FormData,
-): Promise<ActionResult<{ token: string }>> {
+): Promise<ActionResult<{ token: string; scheduled_at: string }>> {
   const { supabase } = await requireUser()
   if (!z.uuid().safeParse(intakeId).success) return failure("Correo inválido.")
 
@@ -51,6 +51,7 @@ export async function createTripFromEmailIntake(
     patient_dni: String(formData.get("patient_dni") ?? ""),
     claim_number: String(formData.get("claim_number") ?? ""),
     order_number: String(formData.get("order_number") ?? ""),
+    return_order_number: String(formData.get("return_order_number") ?? ""),
     include_item: String(formData.get("include_item") ?? "0") === "1" ? "1" : "0",
     trip_modality: String(formData.get("trip_modality") ?? "solo_ida"),
     origin_address: String(formData.get("origin_address") ?? ""),
@@ -64,7 +65,7 @@ export async function createTripFromEmailIntake(
     return failure("Revisá los datos del traslado.", fieldErrorsFromZod(parsed.error.issues))
   }
 
-  const scheduledAt = argentinaLocalInputToIso(parsed.data.scheduled_local)
+  const scheduledAt = argentinaDateOrDateTimeToIso(parsed.data.scheduled_local)
   if (!scheduledAt) return failure("La fecha de ida no es válida.")
 
   const modality = parsed.data.trip_modality
@@ -72,17 +73,24 @@ export async function createTripFromEmailIntake(
     return failure("Usá la carga manual para crear dos traslados con firmas separadas.")
   }
   const needsReturn = needsScheduledReturn(modality)
-  const returnAt = needsReturn ? argentinaLocalInputToIso(parsed.data.return_local) : null
-  if (needsReturn && !returnAt) {
+  const parsedReturn = parsed.data.return_local.trim()
+    ? argentinaDateOrDateTimeToIso(parsed.data.return_local)
+    : null
+  if (parsed.data.return_local.trim() && !parsedReturn) {
     return failure("La fecha de retorno no es válida.")
   }
+  const returnAt = needsReturn ? parsedReturn ?? scheduledAt : null
 
   const tripInsert: Database["public"]["Tables"]["trips"]["Insert"] = {
     art_id: parsed.data.art_id,
     patient_name: parsed.data.patient_name,
-    patient_dni: parsed.data.patient_dni,
+    patient_dni: parsed.data.patient_dni.trim() || null,
     claim_number: parsed.data.claim_number.trim() || null,
     order_number: parsed.data.order_number.trim() || null,
+    return_order_number:
+      modality === "ida_retorno"
+        ? parsed.data.return_order_number.trim() || parsed.data.order_number.trim() || null
+        : null,
     include_item: parsed.data.include_item === "1",
     trip_modality: modality,
     origin_address: parsed.data.origin_address,
@@ -134,5 +142,5 @@ export async function createTripFromEmailIntake(
 
   revalidatePath("/admin/email")
   revalidatePath("/admin")
-  return { ok: true, data: { token: trip.token } }
+  return { ok: true, data: { token: trip.token, scheduled_at: scheduledAt } }
 }

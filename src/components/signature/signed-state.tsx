@@ -16,6 +16,7 @@ export function SignedState({
   patientDni,
   claimNumber,
   orderNumber,
+  returnOrderNumber,
   tripModality,
   originAddress,
   destinationAddress,
@@ -29,9 +30,10 @@ export function SignedState({
 }: {
   artName: string
   patientName: string
-  patientDni: string
+  patientDni?: string | null
   claimNumber?: string | null
   orderNumber?: string | null
+  returnOrderNumber?: string | null
   tripModality?: TripModality | null
   originAddress: string
   destinationAddress: string
@@ -71,6 +73,7 @@ export function SignedState({
         patientDni={patientDni}
         claimNumber={claimNumber}
         orderNumber={orderNumber}
+        returnOrderNumber={returnOrderNumber}
         tripModality={tripModality}
         originAddress={originAddress}
         destinationAddress={destinationAddress}

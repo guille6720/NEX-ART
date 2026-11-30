@@ -30,6 +30,7 @@ export function ExcelImport({
   const [mapping, setMapping] = useState<ColumnMapping>({})
   const [rows, setRows] = useState<ParsedSheetRow[]>([])
   const [truncated, setTruncated] = useState(false)
+  const [formatLabel, setFormatLabel] = useState<string | null>(null)
   const [artId, setArtId] = useState(arts[0]?.id ?? "")
   const [driverId, setDriverId] = useState("")
   const [fileError, setFileError] = useState<string | null>(null)
@@ -43,18 +44,20 @@ export function ExcelImport({
   )
   const driverPhone = drivers.find((driver) => driver.id === driverId)?.phone
 
-  async function onFile(file: File | null) {
+  async function onFiles(list: FileList | null) {
     setCreated([])
     setFailed([])
     setFileError(null)
-    if (!file) return
+    setFormatLabel(null)
+    if (!list?.length) return
     try {
-      const preview = await readSpreadsheet(file)
+      const preview = await readSpreadsheet([...list])
       setHeaders(preview.headers)
       setSources(preview.sources)
       setMapping(preview.mapping)
       setRows(preview.rows)
       setTruncated(preview.truncated)
+      setFormatLabel(preview.formatLabel ?? null)
     } catch (error) {
       setHeaders([])
       setSources([])
@@ -79,9 +82,11 @@ export function ExcelImport({
           patient_name: row.patient_name,
           patient_dni: row.patient_dni,
           claim_number: row.claim_number,
+          order_number: row.order_number,
           origin_address: row.origin_address,
           destination_address: row.destination_address,
           scheduled_at: row.scheduled_at,
+          trip_modality: row.trip_modality,
         })),
       })
 
@@ -138,19 +143,24 @@ export function ExcelImport({
         </div>
       )}
 
-      <Field label="Archivo .xlsx o .csv" htmlFor="spreadsheet">
+      <Field label="Planilla / export RadGrid" htmlFor="spreadsheet">
         <input
           id="spreadsheet"
           type="file"
-          accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          multiple
+          accept=".xlsx,.xls,.csv,.htm,.html,text/csv,text/html,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           className="text-sm file:mr-3 file:rounded-lg file:border file:bg-muted file:px-3 file:py-1.5"
-          onChange={(event) => onFile(event.target.files?.[0] ?? null)}
+          onChange={(event) => onFiles(event.target.files)}
         />
       </Field>
       <p className="text-xs text-muted-foreground">
-        La primera fila tiene que ser el encabezado. Se aceptan .xlsx/.xls/.csv hasta 8 MB y hasta 2000
-        filas de la primera hoja. Las fechas dd/mm/aaaa se interpretan en hora de Argentina.
+        Sirve .xlsx/.xls/.csv o el export HTML de RadGrid. Si bajaste RadGridExport.xls con su carpeta
+        _archivos, subí sheet001.htm (o los dos juntos). Hasta 8 MB y 2000 filas. Fechas dd/mm/aaaa en
+        hora Argentina.
       </p>
+      {formatLabel ? (
+        <p className="text-xs text-muted-foreground">Formato detectado: {formatLabel}</p>
+      ) : null}
       {fileError ? <p className="text-sm text-destructive">{fileError}</p> : null}
       {truncated ? (
         <p className="text-sm text-muted-foreground">
@@ -191,8 +201,8 @@ export function ExcelImport({
                 <tr>
                   <th className="px-3 py-2 font-medium">Fila</th>
                   <th className="px-3 py-2 font-medium">Paciente</th>
-                  <th className="px-3 py-2 font-medium">DNI</th>
                   <th className="px-3 py-2 font-medium">Siniestro</th>
+                  <th className="px-3 py-2 font-medium">Tramo</th>
                   <th className="px-3 py-2 font-medium">Fecha</th>
                   <th className="px-3 py-2 font-medium">Estado</th>
                 </tr>
@@ -202,8 +212,10 @@ export function ExcelImport({
                   <tr key={row.row} className="border-t">
                     <td className="px-3 py-2">{row.row}</td>
                     <td className="px-3 py-2">{row.patient_name || "—"}</td>
-                    <td className="px-3 py-2">{row.patient_dni || "—"}</td>
                     <td className="px-3 py-2">{row.claim_number || "—"}</td>
+                    <td className="px-3 py-2">
+                      {row.trip_modality === "solo_retorno" ? "Vuelta" : "Ida"}
+                    </td>
                     <td className="px-3 py-2">
                       {row.scheduled_at ? formatArgentina(row.scheduled_at) : "—"}
                     </td>
@@ -235,7 +247,12 @@ export function ExcelImport({
                 <span>
                   {trip.patient_name} · {trip.claim_number}
                 </span>
-                <TripShareButtons token={trip.token} patientName={trip.patient_name} phone={driverPhone} />
+                <TripShareButtons
+                  token={trip.token}
+                  patientName={trip.patient_name}
+                  scheduledAt={trip.scheduled_at}
+                  phone={driverPhone}
+                />
               </li>
             ))}
           </ul>

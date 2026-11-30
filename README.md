@@ -37,30 +37,71 @@ El script abre un túnel HTTPS, compila la demo y deja un traslado de prueba lis
 
 En el plan gratuito de ngrok a veces aparece un aviso intermedio: tocá **Visit Site**. Los datos son ficticios y se borran al cerrar la demo.
 
+## Producción (admin + app del chofer)
+
+Proyecto Supabase: **NEX-ART** (`fkhoquyamkqmxivyltzv`). Hosting: [nex-art-demo.vercel.app](https://nex-art-demo.vercel.app).
+
+### 1. Base de datos
+
+Las migraciones `0001`–`0012` se aplican con:
+
+```bash
+npx supabase link --project-ref fkhoquyamkqmxivyltzv
+npx supabase db push --remote --yes
+```
+
+En el dashboard de Supabase:
+
+1. **Authentication → Providers**: desactivá el registro público.
+2. **Authentication → Users**: creá tu usuario administrador (email + contraseña).
+3. Confirmá que existen los buckets privados `art-templates` y `signed-vouchers` (los crea `0001_init.sql`).
+
+### 2. Variables en Vercel
+
+En el proyecto `nex-art-demo` (Production / Preview / Development):
+
+| Variable | Origen |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://fkhoquyamkqmxivyltzv.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Settings → API → `anon` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Settings → API → `service_role` |
+| `NEXT_PUBLIC_APP_URL` | `https://nex-art-demo.vercel.app` |
+| `EMAIL_WEBHOOK_SECRET` | secreto largo al azar (webhook de email) |
+
+Atajo local (sin imprimir secretos):
+
+```bash
+node scripts/prod-set-vercel-env.mjs
+```
+
+### 3. Deploy
+
+```bash
+npx vercel --prod
+```
+
+### 4. Primer uso
+
+1. Entrá a `/admin/login` con el usuario que creaste.
+2. En **ARTs**, creá cada aseguradora y subí el PDF plantilla del voucher.
+3. En **Choferes**, creá el chofer y enviále el **link de la app** (WhatsApp / copiar).
+4. En el celular: abrir el link → Agregar a pantalla de inicio.
+5. En **Cargar traslados**, asigná ART + chofer. El viaje aparece en la app del chofer.
+6. Al firmar, el viaje queda **Firmado** y el voucher PDF se ve en el panel / facturación.
+
 ## Requisitos
 
 - Node.js 20 o superior
-- Un proyecto de Supabase
+- Proyecto Supabase NEX-ART
+- Cuenta Vercel (proyecto `nex-art-demo`)
 
-## Variables de entorno
+## Variables de entorno (local)
 
 ```bash
 cp .env.example .env.local
 ```
 
-Completá la URL, la anon key y la service role key desde **Project Settings → API** en Supabase. `NEXT_PUBLIC_APP_URL` es el dominio que se copia en el mensaje de WhatsApp.
-
-## Base de datos y storage
-
-1. Abrí el **SQL Editor** del proyecto de Supabase.
-2. Ejecutá en orden los archivos de `supabase/migrations/`.
-3. El script crea las tablas `arts`, `drivers` y `trips`, el trigger del token, las políticas de acceso y dos buckets privados:
-   - `art-templates` — PDF base de cada ART
-   - `signed-vouchers` — comprobantes ya firmados
-4. En **Authentication → Sign In / Providers**, desactivá el registro público.
-5. En **Authentication → Users**, creá el usuario administrador.
-
-Cualquier usuario autenticado de este proyecto puede administrar los datos. La firma pública no usa login: el servidor lee y escribe con la service role key.
+Completá la URL, la anon key y la service role key desde **Project Settings → API** en Supabase. `NEXT_PUBLIC_APP_URL` es el dominio que se copia en WhatsApp y en el link de la app del chofer.
 
 ## Desarrollo
 

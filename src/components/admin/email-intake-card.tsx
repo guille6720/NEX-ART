@@ -15,10 +15,10 @@ import { Textarea } from "@/components/ui/textarea"
 import { formatArgentina } from "@/lib/datetime"
 import type { EmailIntake } from "@/types/database"
 
-function toLocalInput(iso: string | null | undefined) {
-  if (!iso) return ""
+function toLocalParts(iso: string | null | undefined) {
+  if (!iso) return { date: "", time: "" }
   const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ""
+  if (Number.isNaN(date.getTime())) return { date: "", time: "" }
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Argentina/Buenos_Aires",
     year: "numeric",
@@ -29,8 +29,46 @@ function toLocalInput(iso: string | null | undefined) {
     hourCycle: "h23",
   }).formatToParts(date)
   const read = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value
-  return `${read("year")}-${read("month")}-${read("day")}T${read("hour")}:${read("minute")}`
+    parts.find((part) => part.type === type)?.value ?? ""
+  const day = `${read("year")}-${read("month")}-${read("day")}`
+  const clock = `${read("hour")}:${read("minute")}`
+  return { date: day, time: clock === "00:00" ? "" : clock }
+}
+
+function EmailScheduledFields({
+  intakeId,
+  defaultIso,
+}: {
+  intakeId: string
+  defaultIso: string | null
+}) {
+  const initial = toLocalParts(defaultIso)
+  const [day, setDay] = useState(initial.date)
+  const [clock, setClock] = useState(initial.time)
+  const scheduledLocal = day ? (clock ? `${day}T${clock}` : `${day}T00:00`) : ""
+
+  return (
+    <>
+      <Field label="Fecha traslado" htmlFor={`date-${intakeId}`}>
+        <Input
+          id={`date-${intakeId}`}
+          type="date"
+          value={day}
+          onChange={(event) => setDay(event.target.value)}
+          required
+        />
+      </Field>
+      <Field label="Hora (opcional)" htmlFor={`time-${intakeId}`}>
+        <Input
+          id={`time-${intakeId}`}
+          type="time"
+          value={clock}
+          onChange={(event) => setClock(event.target.value)}
+        />
+      </Field>
+      <input type="hidden" name="scheduled_local" value={scheduledLocal} />
+    </>
+  )
 }
 
 export function EmailIntakeCard({
@@ -45,6 +83,9 @@ export function EmailIntakeCard({
   const [pendingLocal, setPendingLocal] = useState(false)
   const [token, setToken] = useState(intake.trip_token ?? "")
   const [patientName, setPatientName] = useState(String(fields.patient_name ?? ""))
+  const [scheduledAt, setScheduledAt] = useState(
+    typeof fields.scheduled_at === "string" ? fields.scheduled_at : null,
+  )
   const busy = pending || pendingLocal
 
   function dismiss() {
@@ -64,6 +105,7 @@ export function EmailIntakeCard({
         return
       }
       setToken(result.data.token)
+      setScheduledAt(result.data.scheduled_at)
       toast.success("Traslado creado desde el correo")
     } finally {
       setPendingLocal(false)
@@ -89,7 +131,11 @@ export function EmailIntakeCard({
           </p>
         </div>
         {token ? (
-          <TripShareButtons token={token} patientName={patientName || "paciente"} />
+          <TripShareButtons
+            token={token}
+            patientName={patientName || "paciente"}
+            scheduledAt={scheduledAt}
+          />
         ) : null}
       </div>
 
@@ -121,17 +167,12 @@ export function EmailIntakeCard({
               ))}
             </select>
           </Field>
-          <Field label="Fecha y hora" htmlFor={`date-${intake.id}`}>
-            <Input
-              id={`date-${intake.id}`}
-              name="scheduled_local"
-              type="datetime-local"
-              defaultValue={toLocalInput(
-                typeof fields.scheduled_at === "string" ? fields.scheduled_at : null,
-              )}
-              required
-            />
-          </Field>
+          <EmailScheduledFields
+            intakeId={intake.id}
+            defaultIso={
+              typeof fields.scheduled_at === "string" ? fields.scheduled_at : null
+            }
+          />
           <Field label="Paciente" htmlFor={`patient-${intake.id}`}>
             <Input
               id={`patient-${intake.id}`}
@@ -141,12 +182,12 @@ export function EmailIntakeCard({
               required
             />
           </Field>
-          <Field label="DNI" htmlFor={`dni-${intake.id}`}>
+          <Field label="DNI (opcional)" htmlFor={`dni-${intake.id}`}>
             <Input
               id={`dni-${intake.id}`}
               name="patient_dni"
               defaultValue={String(fields.patient_dni ?? "")}
-              required
+              placeholder="Se puede completar en el enlace"
             />
           </Field>
           <Field label="Siniestro (opcional)" htmlFor={`claim-${intake.id}`}>

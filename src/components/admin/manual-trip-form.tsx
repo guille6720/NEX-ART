@@ -20,16 +20,27 @@ const modalityNotes: Record<ManualTripModality, string> = {
   solo_ida: "Se completa el voucher de ida.",
   retorno_propio: "Se genera un enlace y un comprobante para la ida. La hora de retorno queda vacía.",
   solo_retorno: "Ingresá el recorrido del regreso. Se genera un enlace y un comprobante para ese tramo.",
-  ida_retorno: "Una firma se usa para los dos tramos. Se completan dos ejemplares.",
-  ida_retorno_separado: "Se crean dos traslados con enlaces y firmas independientes. El recorrido del retorno se invierte automáticamente.",
+  ida_retorno:
+    "Un solo enlace para el chofer con dos firmas: Ida y Retorno. Se completan dos ejemplares del voucher.",
+  ida_retorno_separado:
+    "Se crean dos traslados con enlaces y firmas independientes. El recorrido del retorno se invierte automáticamente.",
   viaje_intermedio: "Se completan los ejemplares de ida, tramo intermedio y retorno.",
 }
 
-export function ManualTripForm({ hasArts }: { hasArts: boolean }) {
+export function ManualTripForm({
+  arts,
+  drivers,
+}: {
+  arts: { id: string; name: string }[]
+  drivers: { id: string; name: string; phone: string | null }[]
+}) {
+  const hasArts = arts.length > 0
   const [text, setText] = useState("")
   const [fields, setFields] = useState<TripTextFields>({})
   const [autofillMessage, setAutofillMessage] = useState("")
   const [modality, setModality] = useState<ManualTripModality>("solo_ida")
+  const [artId, setArtId] = useState(arts[0]?.id ?? "")
+  const [driverId, setDriverId] = useState("")
   const [state, action, pending] = useActionState(async (
     previous: Awaited<ReturnType<typeof createTrip>>,
     formData: FormData,
@@ -47,6 +58,7 @@ export function ManualTripForm({ hasArts }: { hasArts: boolean }) {
   const created = state?.ok ? state.data : []
   const needsReturn = needsScheduledReturn(modality)
   const needsIntermediate = modality === "viaje_intermedio"
+  const needsDualOrders = modality === "ida_retorno" || modality === "ida_retorno_separado"
 
   function inputProps(field: Exclude<keyof TripTextFields, "include_item">) {
     return {
@@ -68,7 +80,11 @@ export function ManualTripForm({ hasArts }: { hasArts: boolean }) {
     if (entries.length) setFields((previous) => ({ ...previous, ...Object.fromEntries(entries) }))
     if (suggestedModality) setModality(suggestedModality)
     setAutofillMessage(entries.length || suggestedModality
-      ? "Revisá los datos autocompletados antes de crear el traslado."
+      ? suggestedModality === "ida_retorno"
+        ? "Tomé ida y retorno del mismo día: un enlace con dos firmas. Revisá los datos."
+        : suggestedModality === "ida_retorno_separado"
+          ? "Tomé ida y vuelta en días distintos: van a salir dos enlaces. Revisá los datos."
+          : "Revisá los datos autocompletados antes de crear el traslado."
       : "No pude reconocer los datos. Podés completar los campos de abajo.")
   }
 
@@ -121,9 +137,81 @@ export function ManualTripForm({ hasArts }: { hasArts: boolean }) {
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nº de Orden (opcional)" htmlFor="order_number" error={errors?.order_number}>
+        <Field label="ART" htmlFor="art_id" error={errors?.art_id}>
+          <select
+            id="art_id"
+            name="art_id"
+            className={controlClassName}
+            required
+            value={artId}
+            onChange={(event) => setArtId(event.target.value)}
+            disabled={!hasArts}
+          >
+            {!hasArts ? <option value="">Sin ARTs cargadas</option> : null}
+            {arts.map((art) => (
+              <option key={art.id} value={art.id}>
+                {art.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Chofer (opcional)" htmlFor="driver_id" error={errors?.driver_id}>
+          <select
+            id="driver_id"
+            name="driver_id"
+            className={controlClassName}
+            value={driverId}
+            onChange={(event) => setDriverId(event.target.value)}
+          >
+            <option value="">Sin asignar (queda pendiente)</option>
+            {drivers.map((driver) => (
+              <option key={driver.id} value={driver.id}>
+                {driver.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Tipo de viaje" htmlFor="trip_modality" error={errors?.trip_modality}>
+          <select
+            id="trip_modality"
+            name="trip_modality"
+            className={controlClassName}
+            required
+            value={modality}
+            onChange={(event) => setModality(event.target.value as ManualTripModality)}
+          >
+            {MANUAL_TRIP_MODALITIES.map((value) => (
+              <option key={value} value={value}>
+                {value === "ida_retorno"
+                  ? "Ida y retorno (2 firmas en un enlace)"
+                  : value === "ida_retorno_separado"
+                    ? "Ida y retorno con enlaces separados"
+                    : TRIP_MODALITY_LABELS[value]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field
+          label={needsDualOrders ? "Nº de Orden ida (opcional)" : "Nº de Orden (opcional)"}
+          htmlFor="order_number"
+          error={errors?.order_number}
+        >
           <Input {...inputProps("order_number")} placeholder="Vacío si la ART no lo usa" />
         </Field>
+        {needsDualOrders ? (
+          <Field
+            label="Nº de Orden retorno (opcional)"
+            htmlFor="return_order_number"
+            error={errors?.return_order_number}
+          >
+            <Input
+              {...inputProps("return_order_number")}
+              placeholder="Si la ART usa otro número en el retorno"
+            />
+          </Field>
+        ) : (
+          <input type="hidden" name="return_order_number" value="" />
+        )}
         <Field label="Item en el voucher" htmlFor="include_item" error={errors?.include_item}>
           <select
             id="include_item"
@@ -139,40 +227,120 @@ export function ManualTripForm({ hasArts }: { hasArts: boolean }) {
             <option value="1">Completar Item automático (1, 2, 3)</option>
           </select>
         </Field>
-        <Field label="Tipo de viaje" htmlFor="trip_modality" error={errors?.trip_modality}>
-          <select
-            id="trip_modality"
-            name="trip_modality"
-            className={controlClassName}
-            required
-            value={modality}
-            onChange={(event) => setModality(event.target.value as ManualTripModality)}
-          >
-            {MANUAL_TRIP_MODALITIES.map((value) => (
-              <option key={value} value={value}>
-                {value === "ida_retorno_separado"
-                  ? "Ida y retorno con firmas separadas"
-                  : TRIP_MODALITY_LABELS[value]}
-              </option>
-            ))}
-          </select>
-        </Field>
 
         <Field label="Nº de Siniestro (opcional)" htmlFor="claim_number" error={errors?.claim_number}>
           <Input {...inputProps("claim_number")} placeholder="Vacío si la ART no lo usa" />
         </Field>
         <Field
-          label={modality === "solo_retorno" ? "Fecha traslado / Hora retorno" : "Fecha traslado / Hora ida"}
-          htmlFor="scheduled_local"
+          label="Fecha traslado"
+          htmlFor="scheduled_date"
           error={errors?.scheduled_local}
         >
-          <Input {...inputProps("scheduled_local")} type="datetime-local" required />
+          <Input
+            id="scheduled_date"
+            name="scheduled_date"
+            type="date"
+            required
+            value={(fields.scheduled_local ?? "").slice(0, 10)}
+            onChange={(event) => {
+              const day = event.target.value
+              const clock = (fields.scheduled_local ?? "").includes("T")
+                ? (fields.scheduled_local ?? "").slice(11, 16)
+                : ""
+              setFields((previous) => ({
+                ...previous,
+                scheduled_local: day ? (clock && clock !== "00:00" ? `${day}T${clock}` : `${day}T00:00`) : "",
+              }))
+            }}
+          />
         </Field>
+        <Field label="Hora ida (opcional)" htmlFor="departure_time">
+          <Input
+            id="departure_time"
+            name="departure_time"
+            type="time"
+            value={
+              (fields.scheduled_local ?? "").includes("T") &&
+              !(fields.scheduled_local ?? "").endsWith("T00:00")
+                ? (fields.scheduled_local ?? "").slice(11, 16)
+                : ""
+            }
+            onChange={(event) => {
+              const clock = event.target.value
+              const day = (fields.scheduled_local ?? "").slice(0, 10)
+              if (!day) {
+                setFields((previous) => ({ ...previous, scheduled_local: "" }))
+                return
+              }
+              setFields((previous) => ({
+                ...previous,
+                scheduled_local: clock ? `${day}T${clock}` : `${day}T00:00`,
+              }))
+            }}
+          />
+        </Field>
+        <input type="hidden" name="scheduled_local" value={fields.scheduled_local ?? ""} />
 
         {needsReturn ? (
-          <Field label="Hora retorno" htmlFor="return_local" error={errors?.return_local}>
-            <Input {...inputProps("return_local")} type="datetime-local" required />
-          </Field>
+          <>
+            <Field
+              label={
+                modality === "ida_retorno_separado"
+                  ? "Fecha retorno"
+                  : "Fecha retorno (opcional)"
+              }
+              htmlFor="return_date"
+              error={errors?.return_local}
+            >
+              <Input
+                id="return_date"
+                name="return_date"
+                type="date"
+                required={modality === "ida_retorno_separado"}
+                value={(fields.return_local ?? "").slice(0, 10)}
+                onChange={(event) => {
+                  const day = event.target.value
+                  const clock = (fields.return_local ?? "").includes("T")
+                    ? (fields.return_local ?? "").slice(11, 16)
+                    : ""
+                  setFields((previous) => ({
+                    ...previous,
+                    return_local: day
+                      ? clock && clock !== "00:00"
+                        ? `${day}T${clock}`
+                        : `${day}T00:00`
+                      : "",
+                  }))
+                }}
+              />
+            </Field>
+            <Field label="Hora retorno (opcional)" htmlFor="return_time">
+              <Input
+                id="return_time"
+                name="return_time"
+                type="time"
+                value={
+                  (fields.return_local ?? "").includes("T") &&
+                  !(fields.return_local ?? "").endsWith("T00:00")
+                    ? (fields.return_local ?? "").slice(11, 16)
+                    : ""
+                }
+                onChange={(event) => {
+                  const clock = event.target.value
+                  const day = (fields.return_local ?? "").slice(0, 10)
+                  if (!day) {
+                    setFields((previous) => ({ ...previous, return_local: "" }))
+                    return
+                  }
+                  setFields((previous) => ({
+                    ...previous,
+                    return_local: clock ? `${day}T${clock}` : `${day}T00:00`,
+                  }))
+                }}
+              />
+            </Field>
+            <input type="hidden" name="return_local" value={fields.return_local ?? ""} />
+          </>
         ) : (
           <input type="hidden" name="return_local" value="" />
         )}
@@ -180,8 +348,12 @@ export function ManualTripForm({ hasArts }: { hasArts: boolean }) {
         <Field label="Apellido y Nombre" htmlFor="patient_name" error={errors?.patient_name}>
           <Input {...inputProps("patient_name")} required />
         </Field>
-        <Field label="DNI/CUIL/CUIT" htmlFor="patient_dni" error={errors?.patient_dni}>
-          <Input {...inputProps("patient_dni")} inputMode="numeric" required />
+        <Field label="DNI/CUIL/CUIT (opcional)" htmlFor="patient_dni" error={errors?.patient_dni}>
+          <Input
+            {...inputProps("patient_dni")}
+            inputMode="numeric"
+            placeholder="Se puede completar o corregir en el enlace"
+          />
         </Field>
 
         <Field
@@ -221,7 +393,11 @@ export function ManualTripForm({ hasArts }: { hasArts: boolean }) {
             {TRIP_MODALITY_LABELS[trip.trip_modality]} · <span className="font-medium">{trip.patient_name}</span>
             {trip.claim_number ? ` · Siniestro ${trip.claim_number}` : ""}
           </p>
-          <TripShareButtons token={trip.token} patientName={trip.patient_name} />
+          <TripShareButtons
+            token={trip.token}
+            patientName={trip.patient_name}
+            scheduledAt={trip.scheduled_at}
+          />
         </div>
       ))}
       <div>
