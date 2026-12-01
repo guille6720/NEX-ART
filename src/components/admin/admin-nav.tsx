@@ -9,6 +9,7 @@ const links = [
   { href: "/admin/trips/new", label: "Cargar" },
   { href: "/admin/arts", label: "ARTs" },
   { href: "/admin/drivers", label: "Choferes" },
+  { href: "/admin/vouchers", label: "Carpetas" },
   { href: "/admin/email", label: "Emails" },
   { href: "/admin/billing", label: "Facturación" },
 ]
