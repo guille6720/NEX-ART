@@ -1,5 +1,6 @@
 import { connection } from "next/server"
 import { SignForm } from "@/components/signature/sign-form"
+import { NexArtLogo } from "@/components/nex-art-logo"
 import {
   CancelledTripState,
   InvalidTokenState,
@@ -164,7 +165,10 @@ export default async function PublicSignPage({
 function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-full bg-neutral-100 text-neutral-950">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6 pb-10">{children}</div>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6 pb-10">
+        <NexArtLogo />
+        {children}
+      </div>
     </main>
   )
 }

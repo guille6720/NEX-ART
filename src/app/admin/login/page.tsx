@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { loginWithGoogle } from "@/app/admin/actions/auth"
 import { LoginForm } from "@/components/admin/login-form"
+import { NexArtLogo } from "@/components/nex-art-logo"
 import { Button } from "@/components/ui/button"
 import { safeAdminPath } from "@/lib/admin/session"
 
@@ -21,8 +22,8 @@ export default async function LoginPage({
 
   return (
     <main className="mx-auto flex min-h-full w-full max-w-sm flex-1 flex-col justify-center gap-6 px-6 py-16">
-      <div className="space-y-1">
-        <p className="text-sm font-medium text-muted-foreground">NEX-ART</p>
+      <div className="space-y-3">
+        <NexArtLogo width={192} />
         <h1 className="text-2xl font-semibold tracking-tight">Ingresar</h1>
       </div>
       {params.error === "access" && (
