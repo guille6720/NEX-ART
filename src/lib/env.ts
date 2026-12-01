@@ -23,3 +23,7 @@ export function getAppUrl() {
     "",
   )
 }
+
+export function canProvisionCompanies(userId: string) {
+  return process.env.NEX_ART_PLATFORM_ADMIN_IDS?.split(",").some((id) => id.trim() === userId) ?? false
+}

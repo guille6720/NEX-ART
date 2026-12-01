@@ -1,9 +1,10 @@
 import "server-only"
 import { connection } from "next/server"
 import { redirect } from "next/navigation"
+import { cache } from "react"
 import { createClient } from "@/lib/supabase/server"
 
-export async function requireUser() {
+export const requireUser = cache(async () => {
   await connection()
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getUser()
@@ -12,8 +13,11 @@ export async function requireUser() {
     redirect("/admin/login")
   }
 
-  return { supabase, user: data.user }
-}
+  const { data: companyId, error: companyError } = await supabase.rpc("current_company_id")
+  if (companyError) throw new Error("No se pudo verificar el acceso a la empresa.")
+  if (!companyId) redirect("/admin/login?error=access")
+  return { supabase, user: data.user, companyId }
+})
 
 export function safeAdminPath(value: FormDataEntryValue | null) {
   const text = String(value ?? "")

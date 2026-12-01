@@ -50,7 +50,7 @@ export async function signTripByToken(
     | Pick<Art, "id" | "name" | "template_pdf_url" | "coordinates_config">[]
     | null
   const art = Array.isArray(artRaw) ? artRaw[0] : artRaw
-  const trip = data as Trip & { arts: unknown }
+  const trip = data as Trip & { company_id: string; arts: unknown }
 
   if (!art) {
     return { ok: false, status: 500, error: "El traslado no tiene una ART asociada." }
@@ -156,7 +156,7 @@ export async function signTripByToken(
     return { ok: false, status: 500, error: message }
   }
 
-  const signedPath = voucherStoragePath(trip.art_id, trip.id, signedAt)
+  const signedPath = voucherStoragePath(trip.company_id, trip.art_id, trip.id, signedAt)
   const { error: uploadError } = await supabase.storage
     .from(STORAGE_BUCKETS.vouchers)
     .upload(signedPath, stampedPdf, {

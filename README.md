@@ -43,7 +43,7 @@ Proyecto Supabase: **NEX-ART** (`fkhoquyamkqmxivyltzv`). Hosting: [nex-art-demo.
 
 ### 1. Base de datos
 
-Las migraciones `0001`–`0012` se aplican con:
+Las migraciones se aplican en orden con:
 
 ```bash
 npx supabase link --project-ref fkhoquyamkqmxivyltzv
@@ -53,7 +53,7 @@ npx supabase db push --remote --yes
 En el dashboard de Supabase:
 
 1. **Authentication → Providers**: desactivá el registro público.
-2. **Authentication → Users**: creá tu usuario administrador (email + contraseña).
+2. **Authentication → Users**: creá o verificá la cuenta del equipo de OpusOrg que va a dar las altas.
 3. Confirmá que existen los buckets privados `art-templates` y `signed-vouchers` (los crea `0001_init.sql`).
 
 ### 2. Variables en Vercel
@@ -88,6 +88,30 @@ npx vercel --prod
 4. En el celular: abrir el link → Agregar a pantalla de inicio.
 5. En **Cargar traslados**, asigná ART + chofer. El viaje aparece en la app del chofer.
 6. Al firmar, el viaje queda **Firmado** y el voucher PDF se ve en el panel / facturación.
+
+### Accesos de empresas
+
+La migración `company_auth` asigna los datos existentes a **OpusOrg** y requiere una pertenencia explícita para acceder al panel. En la instalación que ya tiene datos, aplicá la migración y vinculá únicamente las cuentas internas que deban conservar acceso antes de habilitar Google o enviar invitaciones. En el editor SQL de Supabase, reemplazá el correo de ejemplo y repetí por cada cuenta interna autorizada:
+
+```sql
+insert into public.company_admins (email, user_id, company_id)
+select lower(email), id, '00000000-0000-4000-8000-000000000001'
+from auth.users
+where lower(email) = 'operador@example.com' and email_confirmed_at is not null;
+```
+
+En Vercel, configurá `NEX_ART_PLATFORM_ADMIN_IDS` con los IDs de Supabase Auth de quienes podrán dar de alta empresas, separados por comas. Este valor se usa en el servidor. Cada administrador invitado queda vinculado a una sola empresa. Los operadores de OpusOrg administran los datos de su propia empresa y pueden dar de alta otras.
+
+En Supabase Auth, configurá el envío de correo con un SMTP propio para entregar mensajes a clientes, mantené desactivado el registro público y activá la confirmación de cambios de email. Fijá **Site URL** a la misma URL pública de `NEXT_PUBLIC_APP_URL` y agregá `https://TU-DOMINIO/auth/google` a **Redirect URLs**. En las plantillas **Invite user** y **Reset password**, usá estos destinos:
+
+```text
+Invite user: {{ .SiteURL }}/admin/confirmar?token_hash={{ .TokenHash }}&type=invite
+Reset password: {{ .SiteURL }}/admin/confirmar?token_hash={{ .TokenHash }}&type=recovery
+```
+
+Para Google, creá un cliente OAuth de tipo web en Google Cloud. Agregá allí la URL de callback indicada por Supabase y habilitá el proveedor Google en Supabase con el Client ID y el Client Secret. La puesta en marcha se verifica con un correo de prueba externo y un login con la misma cuenta de Google, después de aceptar la invitación. [Guía de Google para Supabase Auth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+
+Desde **Empresas → Invitar administrador**, ingresá el nombre del cliente y su correo. El enlace le permite confirmar el acceso, elegir una contraseña o continuar con Google. La recuperación funciona desde **Olvidé mi contraseña** en el login. El webhook de recepción por correo existente sigue asociado a OpusOrg.
 
 ## Requisitos
 

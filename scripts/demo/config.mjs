@@ -11,6 +11,7 @@ export const ANON_KEY = "nex-art-local-demo-anon";
 export const SERVICE_KEY = "nex-art-local-demo-service";
 export const WEBHOOK_SECRET = "nex-art-local-demo-webhook";
 export const INBOUND_SENDER = "traslados@art-ejemplo.example";
+export const COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 export const ART_ID = "00000000-0000-4000-8000-000000000001";
 export const DRIVER_ID = "00000000-0000-4000-8000-000000000002";
 /** Token fijo de la app del chofer demo (12–32 chars [a-z0-9]). */

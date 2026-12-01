@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import XLSX from "xlsx";
 import {
   ART_ID,
+  COMPANY_ID,
   DRIVER_ACCESS_TOKEN,
   DRIVER_ID,
   INBOUND_SENDER,
@@ -17,11 +18,12 @@ export function makeTables({ seedPhoneTrip = false } = {}) {
   const scheduledAt = `${demoDate()}T13:30:00.000Z`;
   return {
     arts: [{
-      id: ART_ID, name: "ART de Ejemplo", template_pdf_url: TEMPLATE_PATH,
+      id: ART_ID, company_id: COMPANY_ID, name: "ART de Ejemplo", template_pdf_url: TEMPLATE_PATH,
       inbound_emails: [INBOUND_SENDER], cuit: null, coordinates_config: null, created_at: now,
     }],
     drivers: [{
       id: DRIVER_ID,
+      company_id: COMPANY_ID,
       name: "Chofer de Ejemplo",
       phone: null,
       type: "particular",
@@ -31,6 +33,7 @@ export function makeTables({ seedPhoneTrip = false } = {}) {
     trips: seedPhoneTrip
       ? [{
           id: PHONE_TRIP_ID,
+          company_id: COMPANY_ID,
           created_at: now,
           token: PHONE_TRIP_TOKEN,
           status: "asignado",

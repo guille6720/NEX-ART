@@ -28,5 +28,16 @@ export async function requireApiUser(): Promise<ApiAuthOk | ApiAuthFail> {
     }
   }
 
+  const { data: companyId, error: companyError } = await supabase.rpc("current_company_id")
+  if (companyError || !companyId) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "No se pudo verificar el acceso a la empresa." },
+        { status: companyError ? 503 : 403 },
+      ),
+    }
+  }
+
   return { ok: true, supabase, user: data.user }
 }

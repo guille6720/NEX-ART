@@ -10,12 +10,12 @@ export function browserStorageUrl(signedUrl: string) {
   return new URL(url.pathname + url.search, demoOrigin).href
 }
 
-export function templateStoragePath(artId: string) {
-  return `${artId}/voucher.pdf`
+export function templateStoragePath(companyId: string, artId: string) {
+  return `${companyId}/${artId}/voucher.pdf`
 }
 
 /** Carpeta yyyy/mm en hora de Argentina, para que el mes de facturación coincida con el negocio. */
-export function voucherStoragePath(artId: string, tripId: string, signedAt: Date) {
+export function voucherStoragePath(companyId: string, artId: string, tripId: string, signedAt: Date) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: APP_TIME_ZONE,
     year: "numeric",
@@ -25,5 +25,5 @@ export function voucherStoragePath(artId: string, tripId: string, signedAt: Date
   const year = parts.find((part) => part.type === "year")?.value ?? "0000"
   const month = parts.find((part) => part.type === "month")?.value ?? "00"
 
-  return `${artId}/${year}/${month}/${tripId}.pdf`
+  return `${companyId}/${artId}/${year}/${month}/${tripId}.pdf`
 }

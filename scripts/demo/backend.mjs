@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
-import { ANON_KEY, API_PORT, EMAIL, HOST, PASSWORD, SERVICE_KEY } from "./config.mjs";
+import { ANON_KEY, API_PORT, COMPANY_ID, EMAIL, HOST, PASSWORD, SERVICE_KEY } from "./config.mjs";
 import { makeTables, makeTemplate, makeWorkbook, TEMPLATE_PATH } from "./fixtures.mjs";
 
 const USER = {
@@ -49,7 +49,7 @@ function newRow(table, values) {
     },
     email_intakes: { issues: [], updated_at: now },
   };
-  return { id: randomUUID(), created_at: now, ...defaults[table], ...values };
+  return { id: randomUUID(), company_id: COMPANY_ID, created_at: now, ...defaults[table], ...values };
 }
 
 // Implement the small subset of PostgREST queries used by this app.
@@ -176,6 +176,15 @@ export async function startBackend(template, password = PASSWORD, { seedPhoneTri
       }
       if (pathname === "/auth/v1/logout" && method === "POST" && authorized) {
         return json(response, 204);
+      }
+
+      if (method === "POST" && headers.authorization === `Bearer ${accessToken}`) {
+        if (pathname === "/rest/v1/rpc/current_company_id" || pathname === "/rest/v1/rpc/claim_company_invitation") {
+          return json(response, 200, COMPANY_ID);
+        }
+        if (pathname === "/rest/v1/rpc/current_company_name") {
+          return json(response, 200, "NEX-ART Demo");
+        }
       }
 
       const storage = /^\/storage\/v1\/object\/(?:(sign|authenticated)\/)?(art-templates|signed-vouchers)(?:\/(.*))?$/.exec(pathname);
