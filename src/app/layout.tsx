@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   title: "Traslados ART",
   description:
     "Comprobantes de traslado médico con firma del paciente para aseguradoras de riesgos del trabajo.",
+  icons: {
+    apple: [{ url: "/icons/nex-art-apple-touch.png", sizes: "180x180", type: "image/png" }],
+  },
   ...(process.env.NEXT_PUBLIC_NEX_ART_LOCAL_DEMO === "1"
     ? { robots: { index: false, follow: false } }
     : {}),
