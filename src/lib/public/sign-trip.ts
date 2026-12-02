@@ -149,7 +149,6 @@ export async function signTripByToken(
       signerName,
       signerRelation: body.signer_relation,
       signerDni,
-      signedAt,
       gpsCoords,
       signaturePng,
       returnSignaturePng,
