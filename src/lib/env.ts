@@ -24,6 +24,22 @@ export function getAppUrl() {
   )
 }
 
+export function getInvitationOrigin() {
+  const configured = process.env.NEX_ART_INVITATION_ORIGIN?.trim()
+  if (!configured) return getAppUrl()
+
+  const url = new URL(configured)
+  if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+    throw new Error("NEX_ART_INVITATION_ORIGIN debe ser un origen HTTPS.")
+  }
+  return url.origin
+}
+
+export function getGoogleAuthOrigin(requestHost?: string | null) {
+  const invitationOrigin = getInvitationOrigin()
+  return requestHost === new URL(invitationOrigin).host ? invitationOrigin : getAppUrl()
+}
+
 export function canProvisionCompanies(userId: string) {
   return process.env.NEX_ART_PLATFORM_ADMIN_IDS?.split(",").some((id) => id.trim() === userId) ?? false
 }

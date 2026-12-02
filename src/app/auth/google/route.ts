@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server"
-import { getAppUrl } from "@/lib/env"
+import { getGoogleAuthOrigin } from "@/lib/env"
 import { createClient } from "@/lib/supabase/server"
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const code = searchParams.get("code")
-  const appUrl = getAppUrl()
+  const appUrl = getGoogleAuthOrigin(request.headers.get("host"))
   if (!code) return NextResponse.redirect(new URL("/admin/login?error=google", appUrl))
 
   const supabase = await createClient()

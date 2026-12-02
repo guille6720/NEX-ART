@@ -1,11 +1,12 @@
 "use server"
 
 import { redirect } from "next/navigation"
+import { headers } from "next/headers"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { safeAdminPath } from "@/lib/admin/session"
 import { failure, type ActionResult } from "@/lib/admin/labels"
-import { getAppUrl } from "@/lib/env"
+import { getAppUrl, getGoogleAuthOrigin } from "@/lib/env"
 
 export async function login(
   _previous: ActionResult | null,
@@ -36,7 +37,8 @@ export async function login(
 }
 
 export async function loginWithGoogle() {
-  const callback = new URL("/auth/google", getAppUrl())
+  const requestHost = (await headers()).get("host")
+  const callback = new URL("/auth/google", getGoogleAuthOrigin(requestHost))
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

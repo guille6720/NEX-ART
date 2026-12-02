@@ -3,7 +3,7 @@
 import { z } from "zod"
 import { failure, type ActionResult } from "@/lib/admin/labels"
 import { requireUser } from "@/lib/admin/session"
-import { canProvisionCompanies, getAppUrl } from "@/lib/env"
+import { canProvisionCompanies, getInvitationOrigin } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 const invitationSchema = z.object({
@@ -32,7 +32,7 @@ export async function inviteCompanyAdmin(
   if (reservationError?.code === "23505") return failure(reservationError.message)
   if (reservationError) return failure("No se pudo preparar la invitación. Volvé a intentar.")
 
-  const redirectTo = getAppUrl()
+  const redirectTo = getInvitationOrigin()
   const { error } = isConfirmed
     ? await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo })
     : await admin.auth.admin.inviteUserByEmail(parsed.data.email, { redirectTo })
