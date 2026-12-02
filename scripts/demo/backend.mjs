@@ -46,6 +46,7 @@ function newRow(table, values) {
       trip_modality: "solo_ida", intermediate_address: null, return_at: null,
       driver_id: null, signer_name: null, signer_dni: null, signer_relation: null,
       signed_at: null, signed_pdf_url: null, gps_coords: null,
+      trip_revision: 1, driver_received_at: null,
     },
     email_intakes: { issues: [], updated_at: now },
   };
@@ -59,6 +60,8 @@ function applyFilter(actual, expression) {
   const value = expression.slice(dot + 1);
   switch (operator) {
     case "eq": return String(actual) === value;
+    case "neq": return actual != null && String(actual) !== value;
+    case "is": return value === "null" && actual == null;
     case "in": return value.slice(1, -1).split(",").includes(String(actual));
     case "gte": return actual != null && String(actual) >= value;
     case "lte": return actual != null && String(actual) <= value;
@@ -118,14 +121,29 @@ async function rest(request, response, url, table, tables) {
   } else if (method === "PATCH") {
     const changes = JSON.parse(await body(request));
     result = queryRows(stored, params);
-    for (const row of result) Object.assign(row, changes);
+    for (const row of result) {
+      const open = ["pendiente", "asignado"];
+      const tripChanged = table === "trips" && open.includes(row.status) &&
+        open.includes(changes.status ?? row.status) &&
+        Object.entries(changes).some(([field, value]) =>
+          !["status", "trip_revision", "driver_received_at"].includes(field) &&
+          JSON.stringify(value) !== JSON.stringify(row[field]),
+        );
+      Object.assign(row, changes);
+      if (tripChanged) {
+        row.trip_revision += 1;
+        row.driver_received_at = null;
+      }
+    }
+  } else if (method === "DELETE") {
+    tables[table] = stored.filter((row) => !result.includes(row));
   } else if (method === "GET" || method === "HEAD") {
     result = result.slice(offset, offset + limit);
   } else {
     return json(response, 405, { message: "Método fuera del alcance de la demo." });
   }
 
-  if (!select && (method === "PATCH" || method === "POST")) return json(response, 204);
+  if (!select && ["PATCH", "POST", "DELETE"].includes(method)) return json(response, 204);
   const rows = projectRows(result, select, tables);
   if (headers.accept?.includes("application/vnd.pgrst.object+json")) {
     if (rows.length !== 1) return json(response, 406, { code: "PGRST116", message: "Se esperaba una fila." });
@@ -185,6 +203,18 @@ export async function startBackend(template, password = PASSWORD, { seedPhoneTri
         if (pathname === "/rest/v1/rpc/current_company_name") {
           return json(response, 200, "NEX-ART Demo");
         }
+      }
+
+      if (method === "POST" && pathname === "/rest/v1/rpc/confirm_driver_trip_receipt" &&
+          headers.authorization === `Bearer ${SERVICE_KEY}`) {
+        const { driver_access, trip_access, expected_revision } = JSON.parse(await body(request, 4096));
+        const driver = tables.drivers.find((row) => row.active && row.access_token === driver_access);
+        const trip = tables.trips.find((row) => driver && row.company_id === driver.company_id &&
+          row.driver_id === driver.id && row.token === trip_access && row.trip_revision === expected_revision &&
+          ["pendiente", "asignado"].includes(row.status));
+        if (!trip) return json(response, 200, null);
+        trip.driver_received_at ??= new Date().toISOString();
+        return json(response, 200, trip.driver_received_at);
       }
 
       const storage = /^\/storage\/v1\/object\/(?:(sign|authenticated)\/)?(art-templates|signed-vouchers)(?:\/(.*))?$/.exec(pathname);

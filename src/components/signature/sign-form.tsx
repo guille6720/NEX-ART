@@ -12,6 +12,7 @@ const localDemo = process.env.NEXT_PUBLIC_NEX_ART_LOCAL_DEMO === "1"
 
 export function SignForm({
   token,
+  revision,
   patientName,
   patientDni,
   dualSignatures = false,
@@ -22,6 +23,7 @@ export function SignForm({
   afterSignHref,
 }: {
   token: string
+  revision: number
   patientName: string
   patientDni?: string | null
   /** Ida + retorno en el mismo enlace (modality ida_retorno). */
@@ -115,6 +117,7 @@ export function SignForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           signer_relation: relation,
+          trip_revision: revision,
           signer_name: signerName.trim(),
           signer_dni: relation === "familiar_acompanante" ? signerDni : null,
           patient_dni: patientDniValue,

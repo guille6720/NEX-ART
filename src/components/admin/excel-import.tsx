@@ -23,7 +23,7 @@ export function ExcelImport({
   drivers,
 }: {
   arts: { id: string; name: string }[]
-  drivers: { id: string; name: string; phone: string | null }[]
+  drivers: { id: string; name: string; phone: string | null; access_token?: string }[]
 }) {
   const [headers, setHeaders] = useState<string[]>([])
   const [sources, setSources] = useState<SheetRowSource[]>([])
@@ -42,7 +42,6 @@ export function ExcelImport({
     () => rows.filter((row) => !row.error && row.scheduled_at),
     [rows],
   )
-  const driverPhone = drivers.find((driver) => driver.id === driverId)?.phone
 
   async function onFiles(list: FileList | null) {
     setCreated([])
@@ -251,7 +250,8 @@ export function ExcelImport({
                   token={trip.token}
                   patientName={trip.patient_name}
                   scheduledAt={trip.scheduled_at}
-                  phone={driverPhone}
+                  phone={drivers.find((driver) => driver.id === trip.driver_id)?.phone}
+                  driverAccess={drivers.find((driver) => driver.id === trip.driver_id)?.access_token}
                 />
               </li>
             ))}

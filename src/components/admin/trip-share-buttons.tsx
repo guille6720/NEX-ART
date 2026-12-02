@@ -15,14 +15,16 @@ export function TripShareButtons({
   patientName,
   scheduledAt,
   phone,
+  driverAccess,
 }: {
   token: string
   patientName: string
   scheduledAt?: string | null
   phone?: string | null
+  driverAccess?: string | null
 }) {
   const [copied, setCopied] = useState(false)
-  const message = whatsappTripMessage(patientName, token, scheduledAt)
+  const message = whatsappTripMessage(patientName, token, scheduledAt, driverAccess)
 
   async function copy() {
     await navigator.clipboard.writeText(message)

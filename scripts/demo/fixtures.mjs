@@ -57,6 +57,8 @@ export function makeTables({ seedPhoneTrip = false } = {}) {
           signed_at: null,
           signed_pdf_url: null,
           gps_coords: null,
+          trip_revision: 1,
+          driver_received_at: null,
         }]
       : [],
     email_intakes: [],

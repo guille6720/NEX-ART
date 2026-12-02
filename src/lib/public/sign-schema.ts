@@ -21,6 +21,7 @@ const signaturePngSchema = z
 export const signTripBodySchema = z
   .object({
     signer_relation: z.enum(SIGNER_RELATIONS),
+    trip_revision: z.int32().positive().optional().default(1),
     signer_name: z.string().trim().min(1, "Ingresá el nombre de quien firma.").max(200),
     signer_dni: z.string().trim().max(20).optional().nullable(),
     patient_dni: z

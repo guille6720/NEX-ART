@@ -52,6 +52,8 @@ export type Trip = {
   scheduled_at: string
   return_at: string | null
   status: TripStatus
+  trip_revision: number
+  driver_received_at: string | null
   signer_name: string | null
   signer_dni: string | null
   signer_relation: SignerRelation | null
@@ -148,6 +150,8 @@ export type Database = {
           scheduled_at: string
           return_at?: string | null
           status?: TripStatus
+          trip_revision?: number
+          driver_received_at?: string | null
           signer_name?: string | null
           signer_dni?: string | null
           signer_relation?: SignerRelation | null
@@ -175,6 +179,8 @@ export type Database = {
           scheduled_at?: string
           return_at?: string | null
           status?: TripStatus
+          trip_revision?: number
+          driver_received_at?: string | null
           signer_name?: string | null
           signer_dni?: string | null
           signer_relation?: SignerRelation | null
@@ -262,6 +268,10 @@ export type Database = {
     }
     Views: Record<string, never>
     Functions: {
+      confirm_driver_trip_receipt: {
+        Args: { driver_access: string; trip_access: string; expected_revision: number }
+        Returns: string | null
+      }
       current_company_id: { Args: Record<string, never>; Returns: string | null }
       current_company_name: { Args: Record<string, never>; Returns: string | null }
       claim_company_invitation: { Args: Record<string, never>; Returns: string | null }

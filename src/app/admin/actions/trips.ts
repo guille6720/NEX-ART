@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { redirect } from "next/navigation"
 import { z } from "zod"
 import { importTripsSchema, tripFormSchema } from "@/lib/admin/schemas"
 import { requireUser } from "@/lib/admin/session"
@@ -12,21 +13,25 @@ import { failure, fieldErrorsFromZod, type ActionResult } from "@/lib/admin/labe
 import type { Database, TripModality } from "@/types/database"
 
 type TripInsert = Database["public"]["Tables"]["trips"]["Insert"]
+type TripRow = Database["public"]["Tables"]["trips"]["Row"]
+type AdminDb = Awaited<ReturnType<typeof requireUser>>["supabase"]
+const openStatuses = ["pendiente", "asignado"] as const
 
 export type CreatedTripLink = {
   token: string
   patient_name: string
   claim_number: string | null
   scheduled_at: string
+  driver_id?: string | null
 }
 
 type CreatedManualTrip = CreatedTripLink & { trip_modality: TripModality }
 
-export async function createTrip(
-  _previous: ActionResult<CreatedManualTrip[]> | null,
+async function readManualTrip(
+  supabase: AdminDb,
   formData: FormData,
-): Promise<ActionResult<CreatedManualTrip[]> | null> {
-  const { supabase } = await requireUser()
+  existing?: Pick<TripRow, "art_id" | "driver_id">,
+) {
   const rawText = String(formData.get("trip_text") ?? "").slice(0, 12_000)
   const { artName, artCuit, multiplePatients } = parseTripText(rawText)
   if (multiplePatients) {
@@ -59,11 +64,14 @@ export async function createTrip(
       art_id: "Seleccioná la ART del traslado.",
     })
   }
-  if (!art.template_pdf_url) return failure("La ART elegida todavía necesita una plantilla PDF.")
+  if (!art.template_pdf_url && art.id !== existing?.art_id) {
+    return failure("La ART elegida todavía necesita una plantilla PDF.")
+  }
 
   const driverIdRaw = String(formData.get("driver_id") ?? "").trim()
-  const driverId = driverIdRaw && z.uuid().safeParse(driverIdRaw).success ? driverIdRaw : null
-  if (driverId) {
+  if (driverIdRaw && !z.uuid().safeParse(driverIdRaw).success) return failure("Chofer inválido.")
+  const driverId = driverIdRaw || null
+  if (driverId && driverId !== existing?.driver_id) {
     const driverError = await assertActiveDriver(supabase, driverId)
     if (driverError) return failure(driverError)
   }
@@ -103,26 +111,39 @@ export async function createTrip(
     return failure("Para firmas separadas hace falta la fecha/hora de retorno.")
   }
 
-  const outboundOrder = parsed.data.order_number.trim()
-  const returnOrder = parsed.data.return_order_number.trim() || outboundOrder
+  return { ok: true as const, data: { fields: parsed.data, scheduledAt, returnAt } }
+}
+
+export async function createTrip(
+  _previous: ActionResult<CreatedManualTrip[]> | null,
+  formData: FormData,
+): Promise<ActionResult<CreatedManualTrip[]> | null> {
+  const { supabase } = await requireUser()
+  const form = await readManualTrip(supabase, formData)
+  if (!form.ok) return form
+
+  const { fields, scheduledAt, returnAt } = form.data
+  const modality = fields.trip_modality
+  const outboundOrder = fields.order_number.trim()
+  const returnOrder = fields.return_order_number.trim() || outboundOrder
 
   let records: TripInsert[]
   if (modality === "ida_retorno_separado") {
     records = [
       tripPayload(
-        { ...parsed.data, order_number: outboundOrder, return_order_number: "", trip_modality: "solo_ida" },
+        { ...fields, order_number: outboundOrder, return_order_number: "", trip_modality: "solo_ida" },
         scheduledAt,
         null,
         "web",
       ),
       tripPayload(
         {
-          ...parsed.data,
+          ...fields,
           order_number: returnOrder,
           return_order_number: "",
           trip_modality: "solo_retorno",
-          origin_address: parsed.data.destination_address,
-          destination_address: parsed.data.origin_address,
+          origin_address: fields.destination_address,
+          destination_address: fields.origin_address,
         },
         returnAt!,
         null,
@@ -133,7 +154,7 @@ export async function createTrip(
     records = [
       tripPayload(
         {
-          ...parsed.data,
+          ...fields,
           order_number: outboundOrder,
           return_order_number: modality === "ida_retorno" ? returnOrder : "",
           trip_modality: modality,
@@ -148,11 +169,72 @@ export async function createTrip(
   const { data, error } = await supabase
     .from("trips")
     .insert(records)
-    .select("token, patient_name, claim_number, trip_modality, scheduled_at")
+    .select("token, patient_name, claim_number, trip_modality, scheduled_at, driver_id")
 
   if (error || !data?.length) return failure(error?.message ?? "No se pudo crear el traslado.")
-  revalidatePath("/admin")
+  refreshTrips()
   return { ok: true, data }
+}
+
+export async function updateTrip(
+  tripId: string,
+  revision: number,
+  _previous: ActionResult<CreatedManualTrip[]> | null,
+  formData: FormData,
+): Promise<ActionResult<CreatedManualTrip[]>> {
+  const { supabase } = await requireUser()
+  if (!z.uuid().safeParse(tripId).success || !z.int32().positive().safeParse(revision).success) {
+    return failure("Traslado inválido.")
+  }
+
+  const { data: current, error: currentError } = await supabase.from("trips")
+    .select("art_id, driver_id, status, trip_revision, canal_ingreso, trip_modality, return_at")
+    .eq("id", tripId)
+    .maybeSingle()
+  if (currentError) return failure("No se pudo consultar el traslado.")
+  if (!current || (current.status !== "pendiente" && current.status !== "asignado")) {
+    return failure("Este traslado ya no se puede editar.")
+  }
+  if (current.trip_revision !== revision) return failure("El traslado cambió. Recargá la página antes de editarlo.")
+
+  const form = await readManualTrip(supabase, formData, current)
+  if (!form.ok) return form
+  const { fields, scheduledAt, returnAt } = form.data
+  if (fields.trip_modality === "ida_retorno_separado") {
+    return failure("Editá la ida y el retorno desde sus traslados individuales.")
+  }
+
+  const defaultReturnAt = current.trip_modality === fields.trip_modality && current.return_at === null
+    ? null
+    : scheduledAt
+  const { data, error } = await supabase.from("trips").update(tripPayload(
+    { ...fields, trip_modality: fields.trip_modality },
+    scheduledAt,
+    needsScheduledReturn(fields.trip_modality) ? returnAt ?? defaultReturnAt : null,
+    current.canal_ingreso,
+  )).eq("id", tripId).eq("trip_revision", revision).in("status", openStatuses).select("id").maybeSingle()
+
+  if (error) return failure("No se pudieron guardar los cambios.")
+  if (!data) return failure("El traslado cambió o ya se firmó. Recargá la página.")
+  refreshTrips()
+  redirect("/admin")
+}
+
+export async function deleteTrip(tripId: string, _previous: ActionResult | null): Promise<ActionResult> {
+  const { supabase } = await requireUser()
+  if (!z.uuid().safeParse(tripId).success) return failure("Traslado inválido.")
+
+  const { data, error } = await supabase.from("trips").delete()
+    .eq("id", tripId)
+    .in("status", ["pendiente", "asignado", "cancelado"])
+    .is("signed_pdf_url", null)
+    .select("id")
+    .maybeSingle()
+
+  if (error) return failure("No se pudo eliminar el traslado.")
+  if (!data) return failure("El traslado no está disponible o tiene un comprobante firmado.")
+  refreshTrips()
+  return { ok: true, data: undefined }
 }
 
 export async function importTrips(input: unknown): Promise<
@@ -210,7 +292,7 @@ export async function importTrips(input: unknown): Promise<
     const { data, error } = await supabase
       .from("trips")
       .insert(payload.map((item) => item.trip))
-      .select("token, patient_name, claim_number, scheduled_at")
+      .select("token, patient_name, claim_number, scheduled_at, driver_id")
 
     if (!error && data) {
       created.push(...data)
@@ -221,7 +303,7 @@ export async function importTrips(input: unknown): Promise<
       const single = await supabase
         .from("trips")
         .insert(item.trip)
-        .select("token, patient_name, claim_number, scheduled_at")
+        .select("token, patient_name, claim_number, scheduled_at, driver_id")
         .single()
 
       if (single.error || !single.data) {
@@ -235,7 +317,7 @@ export async function importTrips(input: unknown): Promise<
     }
   }
 
-  revalidatePath("/admin")
+  refreshTrips()
 
   if (created.length === 0) {
     return failure("No se importó ningún traslado.", {
@@ -253,7 +335,7 @@ export async function assignDriver(tripId: string, driverId: string | null): Pro
 
   const { data: trip, error: tripError } = await supabase
     .from("trips")
-    .select("status")
+    .select("status, trip_revision")
     .eq("id", tripId)
     .maybeSingle()
 
@@ -266,16 +348,21 @@ export async function assignDriver(tripId: string, driverId: string | null): Pro
   const driverError = await assertActiveDriver(supabase, driverId)
   if (driverError) return failure(driverError)
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("trips")
     .update({
       driver_id: driverId,
       status: driverId ? "asignado" : "pendiente",
     })
     .eq("id", tripId)
+    .eq("trip_revision", trip.trip_revision)
+    .in("status", openStatuses)
+    .select("id")
+    .maybeSingle()
 
   if (error) return failure(error.message)
-  revalidatePath("/admin")
+  if (!data) return failure("El traslado cambió o ya se firmó. Actualizá la lista.")
+  refreshTrips()
   return { ok: true, data: undefined }
 }
 
@@ -312,8 +399,8 @@ function tripPayload(
   },
   scheduledAt: string,
   returnAt: string | null,
-  channel: "web" | "excel",
-): TripInsert {
+  channel: TripRow["canal_ingreso"],
+): Omit<TripInsert, "company_id"> {
   const claim = (input.claim_number ?? "").trim()
   const order = (input.order_number ?? "").trim()
   const returnOrder = (input.return_order_number ?? "").trim()
@@ -339,4 +426,9 @@ function tripPayload(
     status: input.driver_id ? "asignado" : "pendiente",
     canal_ingreso: channel,
   }
+}
+
+function refreshTrips() {
+  revalidatePath("/admin")
+  revalidatePath("/chofer", "layout")
 }

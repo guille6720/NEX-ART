@@ -11,7 +11,7 @@ export default async function NewTripPage() {
   const { supabase } = await requireUser()
   const [{ data: arts }, { data: drivers }] = await Promise.all([
     supabase.from("arts").select("id, name").order("name"),
-    supabase.from("drivers").select("id, name, phone").eq("active", true).order("name"),
+    supabase.from("drivers").select("id, name, phone, access_token").eq("active", true).order("name"),
   ])
 
   const artOptions = arts ?? []

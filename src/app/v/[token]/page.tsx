@@ -132,6 +132,7 @@ export default async function PublicSignPage({
         ) : (
           <SignForm
             token={trip.token}
+            revision={trip.trip_revision}
             patientName={trip.patient_name}
             patientDni={trip.patient_dni}
             dualSignatures={dualSignatures}

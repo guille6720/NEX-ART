@@ -51,6 +51,10 @@ export async function signTripByToken(
     | null
   const art = Array.isArray(artRaw) ? artRaw[0] : artRaw
   const trip = data as Trip & { company_id: string; arts: unknown }
+  const revision = trip.trip_revision ?? 1
+  if (body.trip_revision !== revision) {
+    return { ok: false, status: 409, error: "El traslado cambió. Volvé a abrir el enlace antes de firmar." }
+  }
 
   if (!art) {
     return { ok: false, status: 500, error: "El traslado no tiene una ART asociada." }
@@ -185,6 +189,7 @@ export async function signTripByToken(
       signed_pdf_url: signedPath,
     })
     .eq("id", trip.id)
+    .eq("trip_revision", revision)
     .in("status", ["pendiente", "asignado"])
     .select("id")
     .maybeSingle()

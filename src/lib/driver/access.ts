@@ -24,7 +24,7 @@ export async function listDriverTrips(driverId: string) {
   const { data, error } = await supabase
     .from("trips")
     .select(
-      "id, token, patient_name, patient_dni, claim_number, order_number, return_order_number, trip_modality, origin_address, destination_address, scheduled_at, return_at, status, signed_at, signed_pdf_url",
+      "id, token, patient_name, patient_dni, claim_number, order_number, return_order_number, trip_modality, origin_address, destination_address, scheduled_at, return_at, status, trip_revision, driver_received_at, signed_at, signed_pdf_url",
     )
     .eq("driver_id", driverId)
     .neq("status", "cancelado")

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { connection } from "next/server"
 import { SignForm } from "@/components/signature/sign-form"
+import { ConfirmReceipt } from "@/components/driver/confirm-receipt"
 import {
   CancelledTripState,
   InvalidTokenState,
@@ -103,6 +104,9 @@ export default async function DriverTripSignPage({
         </p>
       </div>
 
+      <ConfirmReceipt key={trip.trip_revision} driverAccess={accessToken} tripAccess={tripToken}
+        revision={trip.trip_revision} receivedAt={trip.driver_received_at} />
+
       <TripSummary
         artName={art.name}
         patientName={trip.patient_name}
@@ -123,6 +127,7 @@ export default async function DriverTripSignPage({
       ) : (
         <SignForm
           token={trip.token}
+          revision={trip.trip_revision}
           patientName={trip.patient_name}
           patientDni={trip.patient_dni}
           dualSignatures={dualSignatures}
