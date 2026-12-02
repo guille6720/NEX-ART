@@ -220,7 +220,7 @@ export async function updateTrip(
   redirect("/admin")
 }
 
-export async function deleteTrip(tripId: string, _previous: ActionResult | null): Promise<ActionResult> {
+export async function deleteTrip(tripId: string, _previous: ActionResult | null, _formData: FormData): Promise<ActionResult> {
   const { supabase } = await requireUser()
   if (!z.uuid().safeParse(tripId).success) return failure("Traslado inválido.")
 
@@ -234,7 +234,7 @@ export async function deleteTrip(tripId: string, _previous: ActionResult | null)
   if (error) return failure("No se pudo eliminar el traslado.")
   if (!data) return failure("El traslado no está disponible o tiene un comprobante firmado.")
   refreshTrips()
-  return { ok: true, data: undefined }
+  redirect("/admin")
 }
 
 export async function importTrips(input: unknown): Promise<

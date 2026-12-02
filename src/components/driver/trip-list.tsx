@@ -48,7 +48,7 @@ export function DriverTripList({
                 </Link>
                 <div className="px-4 pb-4">
                   <ConfirmReceipt key={trip.trip_revision} driverAccess={accessToken} tripAccess={trip.token}
-                    revision={trip.trip_revision} receivedAt={trip.driver_received_at} />
+                    revision={trip.trip_revision} receivedAt={trip.driver_received_at} surface="list" />
                 </div>
               </li>
             ))}

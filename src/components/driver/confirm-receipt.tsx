@@ -5,17 +5,17 @@ import { confirmReceipt } from "@/app/chofer/actions/receipt"
 import { Button } from "@/components/ui/button"
 import { formatArgentina } from "@/lib/datetime"
 
-export function ConfirmReceipt({ driverAccess, tripAccess, revision, receivedAt }: {
+export function ConfirmReceipt({ driverAccess, tripAccess, revision, receivedAt, surface = "trip" }: {
   driverAccess: string
   tripAccess: string
   revision: number
   receivedAt: string | null
+  surface?: "list" | "trip"
 }) {
-  const [state, action, pending] = useActionState(confirmReceipt.bind(null, driverAccess, tripAccess, revision), null)
-  const confirmed = receivedAt ?? (state?.ok ? state.data : null)
+  const [state, action, pending] = useActionState(confirmReceipt.bind(null, driverAccess, tripAccess, revision, surface), null)
 
-  if (confirmed) {
-    return <p className="text-sm font-medium text-emerald-800">Recepción confirmada · {formatArgentina(confirmed, true)}</p>
+  if (receivedAt) {
+    return <p className="text-sm font-medium text-emerald-800">Recepción confirmada · {formatArgentina(receivedAt, true)}</p>
   }
 
   return (

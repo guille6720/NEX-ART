@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { redirect } from "next/navigation"
 import { z } from "zod"
 import { driverAppPath, isDriverAccessToken } from "@/lib/driver/token"
 import { failure, type ActionResult } from "@/lib/admin/labels"
@@ -11,8 +11,10 @@ export async function confirmReceipt(
   driverAccess: string,
   tripAccess: string,
   revision: number,
-  _previous: ActionResult<string> | null,
-): Promise<ActionResult<string>> {
+  surface: "list" | "trip",
+  _previous: ActionResult | null,
+  _formData: FormData,
+): Promise<ActionResult> {
   if (typeof driverAccess !== "string" || typeof tripAccess !== "string" ||
     !isDriverAccessToken(driverAccess) || !isPublicTripToken(tripAccess) ||
     !z.int32().positive().safeParse(revision).success) {
@@ -28,8 +30,5 @@ export async function confirmReceipt(
   if (!data) return failure("El traslado cambió o ya no está asignado. Actualizá Mis viajes.")
 
   const driverPath = driverAppPath(driverAccess)
-  revalidatePath("/admin")
-  revalidatePath(driverPath)
-  revalidatePath(`${driverPath}/viaje/${tripAccess}`)
-  return { ok: true, data }
+  redirect(surface === "list" ? driverPath : `${driverPath}/viaje/${tripAccess}`)
 }
