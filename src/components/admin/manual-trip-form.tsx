@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
-  MANUAL_TRIP_MODALITIES,
   TRIP_MODALITY_LABELS,
   needsScheduledReturn,
   type ManualTripModality,
@@ -25,8 +24,18 @@ const modalityNotes: Record<ManualTripModality, string> = {
     "Un solo enlace para el chofer con dos firmas: Ida y Retorno. Se completan dos ejemplares del voucher.",
   ida_retorno_separado:
     "Se crean dos traslados con enlaces y firmas independientes. El recorrido del retorno se invierte automáticamente.",
-  viaje_intermedio: "Se completan los ejemplares de ida, tramo intermedio y retorno.",
+  viaje_intermedio: 
+    "Un solo enlace para el chofer con tres firmas: Ida, Intermedio y Retorno. Se completan los tres ejemplares del voucher.",
 }
+
+const modalityOptions: { value: ManualTripModality; title: string; detail: string }[] = [
+  { value: "solo_ida", title: "Solo ida", detail: "1 firma, 1 voucher" },
+  { value: "ida_retorno", title: "Ida y retorno", detail: "2 firmas y 2 vouchers en un enlace" },
+  { value: "viaje_intermedio", title: "Con viaje intermedio", detail: "3 firmas y 3 vouchers en un enlace" },
+  { value: "solo_retorno", title: "Solo retorno", detail: "1 firma, 1 voucher" },
+  { value: "retorno_propio", title: "Ida y regreso por sus medios", detail: "Solo firma la ida" },
+  { value: "ida_retorno_separado", title: "Ida y retorno por separado", detail: "Dos enlaces, uno por tramo" },
+]
 
 export function ManualTripForm({
   arts,
@@ -191,26 +200,31 @@ export function ManualTripForm({
             ))}
           </select>
         </Field>
-        <Field label="Tipo de viaje" htmlFor="trip_modality" error={errors?.trip_modality}>
-          <select
-            id="trip_modality"
-            name="trip_modality"
-            className={controlClassName}
-            required
-            value={modality}
-            onChange={(event) => setModality(event.target.value as ManualTripModality)}
-          >
-            {MANUAL_TRIP_MODALITIES.filter((value) => !initial || value !== "ida_retorno_separado").map((value) => (
-              <option key={value} value={value}>
-                {value === "ida_retorno"
-                  ? "Ida y retorno (2 firmas en un enlace)"
-                  : value === "ida_retorno_separado"
-                    ? "Ida y retorno con enlaces separados"
-                    : TRIP_MODALITY_LABELS[value]}
-              </option>
+        <fieldset className="grid gap-2 sm:col-span-2">
+          <legend className="mb-2 text-sm font-medium">Tipo de viaje</legend>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {modalityOptions.filter(({ value }) => !initial || value !== "ida_retorno_separado").map(({ value, title, detail }) => (
+              <label
+                key={value}
+                className="flex min-h-12 items-center gap-3 rounded-xl border-2 border-input bg-card px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-secondary"
+              >
+                <input
+                  type="radio"
+                  name="trip_modality"
+                  value={value}
+                  className="size-5 shrink-0 accent-primary"
+                  checked={modality === value}
+                  onChange={() => setModality(value)}
+                />
+                <span className="grid text-sm">
+                  <span className="font-medium">{title}</span>
+                  <span className="text-xs text-muted-foreground">{detail}</span>
+                </span>
+              </label>
             ))}
-          </select>
-        </Field>
+          </div>
+          {errors?.trip_modality ? <p className="text-xs text-destructive">{errors.trip_modality}</p> : null}
+        </fieldset>
         <Field
           label={needsDualOrders ? "Nº de Orden ida (opcional)" : "Nº de Orden (opcional)"}
           htmlFor="order_number"
@@ -383,14 +397,6 @@ export function ManualTripForm({
         >
           <Input {...inputProps("origin_address")} required />
         </Field>
-        <Field
-          label="Destino del viaje (calle/localidad)"
-          htmlFor="destination_address"
-          error={errors?.destination_address}
-        >
-          <Input {...inputProps("destination_address")} required />
-        </Field>
-
         {needsIntermediate ? (
           <Field
             label="Parada intermedia (calle/localidad)"
@@ -402,6 +408,13 @@ export function ManualTripForm({
         ) : (
           <input type="hidden" name="intermediate_address" value="" />
         )}
+        <Field
+          label="Destino del viaje (calle/localidad)"
+          htmlFor="destination_address"
+          error={errors?.destination_address}
+        >
+          <Input {...inputProps("destination_address")} required />
+        </Field>
       </div>
 
       <p className="text-sm text-muted-foreground">{modalityNotes[modality]}</p>

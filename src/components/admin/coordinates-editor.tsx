@@ -31,7 +31,6 @@ const fields: { key: EditableFieldKey; label: string; image?: boolean }[] = [
   { key: "clarification", label: "Aclaración firma" },
   { key: "signer_dni", label: "DNI firmante (acompañante)" },
   { key: "timestamp", label: "Fecha/hora de firma" },
-  { key: "gps", label: "GPS" },
 ]
 
 function initialConfig(value: unknown): CoordinatesConfig {
@@ -45,7 +44,6 @@ function initialConfig(value: unknown): CoordinatesConfig {
     time: parsed.data.time ?? DEFAULT_COORDINATES_CONFIG.time,
     return_time: parsed.data.return_time ?? DEFAULT_COORDINATES_CONFIG.return_time,
     signer_dni: parsed.data.signer_dni ?? DEFAULT_COORDINATES_CONFIG.signer_dni,
-    gps: parsed.data.gps ?? DEFAULT_COORDINATES_CONFIG.gps,
     section_offsets:
       parsed.data.section_offsets ?? DEFAULT_COORDINATES_CONFIG.section_offsets,
   }
@@ -94,7 +92,6 @@ export function CoordinatesEditor({ artId, value }: { artId: string; value: unkn
       time: result.data.time ?? DEFAULT_COORDINATES_CONFIG.time,
       return_time: result.data.return_time ?? DEFAULT_COORDINATES_CONFIG.return_time,
       signer_dni: result.data.signer_dni ?? DEFAULT_COORDINATES_CONFIG.signer_dni,
-      gps: result.data.gps ?? DEFAULT_COORDINATES_CONFIG.gps,
       section_offsets:
         result.data.section_offsets ?? DEFAULT_COORDINATES_CONFIG.section_offsets,
     })

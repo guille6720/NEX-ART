@@ -114,7 +114,6 @@ export function parseCoordinates(value: unknown): CoordinatesConfig {
     return_time: parsed.data.return_time ?? DEFAULT_COORDINATES_CONFIG.return_time,
     item: parsed.data.item ?? DEFAULT_COORDINATES_CONFIG.item,
     signer_dni: parsed.data.signer_dni ?? DEFAULT_COORDINATES_CONFIG.signer_dni,
-    gps: parsed.data.gps ?? DEFAULT_COORDINATES_CONFIG.gps,
     section_offsets:
       parsed.data.section_offsets ?? DEFAULT_COORDINATES_CONFIG.section_offsets,
   }
