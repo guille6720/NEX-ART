@@ -4,6 +4,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react"
@@ -23,6 +24,7 @@ export const SignaturePad = forwardRef<
   const padRef = useRef<SignatureCanvas | null>(null)
   const frameRef = useRef<HTMLDivElement | null>(null)
   const [size, setSize] = useState({ width: 320, height: 180 })
+  const drawnSizeRef = useRef(size)
 
   useImperativeHandle(ref, () => ({
     clear() {
@@ -50,16 +52,31 @@ export const SignaturePad = forwardRef<
     const update = () => {
       const width = Math.max(280, Math.floor(frame.clientWidth))
       const height = Math.max(160, Math.round(width * 0.55))
-      setSize({ width, height })
-      padRef.current?.clear()
-      onEmptyChange?.(true)
+      setSize((current) =>
+        current.width === width && current.height === height ? current : { width, height },
+      )
     }
 
     update()
     const observer = new ResizeObserver(update)
     observer.observe(frame)
     return () => observer.disconnect()
-  }, [onEmptyChange])
+  }, [])
+
+  // Cambiar el tamaño del canvas borra lo dibujado: se vuelve a trazar la firma a la nueva escala.
+  useLayoutEffect(() => {
+    const previous = drawnSizeRef.current
+    drawnSizeRef.current = size
+    const pad = padRef.current
+    if (!pad || previous === size || pad.isEmpty()) return
+
+    const scale = Math.min(size.width / previous.width, size.height / previous.height)
+    pad.fromData(
+      pad.toData().map((stroke) =>
+        stroke.map((point) => Object.assign(point, { x: point.x * scale, y: point.y * scale })),
+      ),
+    )
+  }, [size])
 
   return (
     <div className="grid gap-3">
