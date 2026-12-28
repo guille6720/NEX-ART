@@ -18,8 +18,8 @@ export async function GET(
     scope: "/chofer/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#0f172a",
-    theme_color: "#0f172a",
+    background_color: "#0b4fcf",
+    theme_color: "#0b4fcf",
     lang: "es-AR",
     icons: [
       {

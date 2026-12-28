@@ -108,7 +108,7 @@ export function ManualTripForm({
 
   return (
     <form
-      className="grid gap-4"
+      className="grid gap-4 rounded-2xl border bg-card p-4 shadow-sm"
       action={initial ? editAction : undefined}
       onSubmit={(event) => {
         if (initial) return

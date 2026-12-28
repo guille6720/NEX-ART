@@ -2,14 +2,14 @@ import { Ban, FileWarning } from "lucide-react"
 
 export function InvalidTokenState() {
   return (
-    <div className="rounded-2xl border-2 border-neutral-900 bg-white px-4 py-6">
+    <div className="rounded-2xl border bg-card shadow-sm px-4 py-6">
       <div className="flex items-start gap-3">
         <FileWarning className="mt-0.5 size-6 shrink-0" aria-hidden />
         <div className="grid gap-2">
           <h1 className="text-xl font-semibold tracking-tight">
             Comprobante no encontrado o enlace inválido
           </h1>
-          <p className="text-sm leading-6 text-neutral-600">
+          <p className="text-sm leading-6 text-muted-foreground">
             Revisá el mensaje que te enviaron. Si el enlace está incompleto o viejo, pedile uno nuevo
             a quien organiza el traslado.
           </p>

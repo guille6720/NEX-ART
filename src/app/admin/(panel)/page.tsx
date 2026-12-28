@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { CheckCircle2, CirclePlus, CircleX, Clock, Pencil, UserCheck } from "lucide-react"
 import { AssignDriverSelect } from "@/components/admin/assign-driver-select"
 import { controlClassName, Field } from "@/components/admin/field"
 import { TripShareButtons } from "@/components/admin/trip-share-buttons"
@@ -14,7 +15,7 @@ import { requireUser } from "@/lib/admin/session"
 import {
   argentinaDayEndIso,
   argentinaDayStartIso,
-  argentinaIsoHasClock,
+  argentinaTurn,
   formatArgentina,
 } from "@/lib/datetime"
 import { cn } from "cn"
@@ -24,11 +25,11 @@ export const metadata = {
   title: "Traslados · Traslados ART",
 }
 
-const badgeVariant: Record<TripStatus, "outline" | "secondary" | "default" | "destructive"> = {
-  pendiente: "outline",
-  asignado: "secondary",
-  firmado: "default",
-  cancelado: "destructive",
+const statusStyle: Record<TripStatus, { icon: typeof Clock; color: string }> = {
+  pendiente: { icon: Clock, color: "bg-amber-100 text-amber-900" },
+  asignado: { icon: UserCheck, color: "bg-blue-100 text-blue-900" },
+  firmado: { icon: CheckCircle2, color: "bg-emerald-100 text-emerald-900" },
+  cancelado: { icon: CircleX, color: "bg-red-100 text-red-900" },
 }
 
 export default async function TripsPage({
@@ -85,31 +86,42 @@ export default async function TripsPage({
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="scene-hero flex flex-wrap items-start justify-between gap-3 rounded-2xl px-5 pt-5">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Traslados</h1>
-          <p className="text-sm text-muted-foreground">{total} en esta vista</p>
+          <h1 className="text-3xl font-bold tracking-tight">Traslados</h1>
+          <p className="text-base">{total} en esta vista</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <TripReceiptRefresh watching={watchingReceipts} />
-          <Link href="/admin/trips/new" className={cn(buttonVariants())}>Cargar traslados</Link>
+          <Link href="/admin/trips/new" className={cn(buttonVariants({ variant: "outline" }))}>
+            <CirclePlus aria-hidden />
+            Cargar traslados
+          </Link>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {counts.map(([status, value]) => (
-          <Link
-            key={status}
-            href={tripFilterQuery({ ...filters, status, page: 1 })}
-            className="rounded-xl border bg-card px-3 py-2"
-          >
-            <p className="text-xs text-muted-foreground">{TRIP_STATUS_LABELS[status]}</p>
-            <p className="text-xl font-semibold">{value}</p>
-          </Link>
-        ))}
+        {counts.map(([status, value]) => {
+          const { icon: Icon, color } = statusStyle[status]
+          return (
+            <Link
+              key={status}
+              href={tripFilterQuery({ ...filters, status, page: 1 })}
+              className="flex items-center gap-3 rounded-2xl border bg-card p-3 shadow-sm transition-colors hover:border-primary"
+            >
+              <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", color)}>
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-2xl leading-none font-bold">{value}</span>
+                <span className="mt-1 block text-sm text-muted-foreground">{TRIP_STATUS_LABELS[status]}</span>
+              </span>
+            </Link>
+          )
+        })}
       </div>
 
-      <form action="/admin" className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-7">
+      <form action="/admin" className="grid gap-3 rounded-2xl border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Buscar" htmlFor="q">
           <Input id="q" name="q" defaultValue={filters.q} placeholder="Paciente, DNI o siniestro" />
         </Field>
@@ -163,11 +175,11 @@ export default async function TripsPage({
           `supabase/migrations/0002_admin.sql`. {error.message}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-2xl border bg-card shadow-sm">
           <table className="block w-full text-left text-sm xl:table">
             <thead className="hidden bg-muted/50 text-xs text-muted-foreground xl:table-header-group">
               <tr>
-                <th className="px-3 py-2 font-medium">Fecha</th>
+                <th className="px-3 py-2 font-medium">Turno</th>
                 <th className="px-3 py-2 font-medium">Paciente</th>
                 <th className="px-3 py-2 font-medium">Recorrido</th>
                 <th className="px-3 py-2 font-medium">Estado</th>
@@ -183,19 +195,23 @@ export default async function TripsPage({
                   </td>
                 </tr>
               ) : (
-                (trips ?? []).map((trip) => (
+                (trips ?? []).map((trip) => {
+                  const turn = argentinaTurn(trip.scheduled_at, "short")
+                  return (
                   <tr key={trip.id} className="grid grid-cols-1 gap-y-2 border-t py-3 align-top sm:grid-cols-2 xl:table-row">
                     <td className="block px-3 whitespace-nowrap xl:table-cell xl:py-3">
-                      {formatArgentina(
-                        trip.scheduled_at,
-                        argentinaIsoHasClock(trip.scheduled_at),
-                      )}
+                      <div className="inline-grid min-w-28 rounded-xl bg-secondary px-3 py-2 text-secondary-foreground">
+                        <span className="text-sm font-semibold">{turn.day}</span>
+                        <span className={turn.time ? "text-xl leading-tight font-bold tabular-nums" : "text-sm"}>
+                          {turn.time ?? "Sin hora"}
+                        </span>
+                      </div>
                       <p className="text-xs text-muted-foreground">
                         {INTAKE_CHANNEL_LABELS[trip.canal_ingreso]}
                       </p>
                     </td>
                     <td className="block px-3 xl:table-cell xl:py-3">
-                      <p className="font-medium">{trip.patient_name}</p>
+                      <p className="text-lg leading-tight font-bold">{trip.patient_name}</p>
                       <p className="text-xs text-muted-foreground">
                         {trip.patient_dni ? `DNI ${trip.patient_dni}` : "DNI pendiente"}
                         {trip.claim_number ? ` · Siniestro ${trip.claim_number}` : ""}
@@ -213,7 +229,7 @@ export default async function TripsPage({
                       </p>
                     </td>
                     <td className="block px-3 xl:table-cell xl:py-3">
-                      <Badge variant={badgeVariant[trip.status]}>{TRIP_STATUS_LABELS[trip.status]}</Badge>
+                      <Badge className={cn("h-6 px-2.5", statusStyle[trip.status].color)}>{TRIP_STATUS_LABELS[trip.status]}</Badge>
                       {trip.driver_received_at ? (
                         <p className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                           Recepción confirmada
@@ -223,7 +239,7 @@ export default async function TripsPage({
                         <p className="mt-1 text-xs text-muted-foreground">Recepción pendiente</p>
                       ) : null}
                     </td>
-                    <td className="block min-w-0 px-3 xl:table-cell xl:py-3">
+                    <td className="block min-w-0 px-3 xl:table-cell xl:min-w-40 xl:py-3">
                       <AssignDriverSelect
                         tripId={trip.id}
                         driverId={trip.driver_id}
@@ -235,6 +251,7 @@ export default async function TripsPage({
                       <div className="flex flex-wrap gap-1">
                         {trip.status === "pendiente" || trip.status === "asignado" ? (
                           <Link href={`/admin/trips/${trip.id}/editar`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+                            <Pencil aria-hidden />
                             Editar
                           </Link>
                         ) : null}
@@ -251,7 +268,8 @@ export default async function TripsPage({
                       />
                     </td>
                   </tr>
-                ))
+                  )
+                })
               )}
             </tbody>
           </table>

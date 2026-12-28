@@ -58,7 +58,7 @@ export function DriverManager({ drivers }: { drivers: Driver[] }) {
 
   return (
     <div className="grid gap-6">
-      <div className="grid gap-3 rounded-xl border p-4">
+      <div className="grid gap-3 rounded-2xl border bg-card p-4 shadow-sm">
         <h2 className="text-sm font-medium">{form.id ? "Editar chofer" : "Nuevo chofer"}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Nombre" htmlFor="driver-name">
@@ -109,7 +109,7 @@ export function DriverManager({ drivers }: { drivers: Driver[] }) {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border">
+      <div className="overflow-x-auto rounded-2xl border bg-card shadow-sm">
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>

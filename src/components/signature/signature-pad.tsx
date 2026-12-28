@@ -82,7 +82,7 @@ export const SignaturePad = forwardRef<
     <div className="grid gap-3">
       <div
         ref={frameRef}
-        className="relative overflow-hidden rounded-2xl border-2 border-neutral-900 bg-white touch-none"
+        className="relative overflow-hidden rounded-2xl border-2 border-primary bg-white touch-none"
       >
         <SignatureCanvas
           ref={padRef}
@@ -101,7 +101,7 @@ export const SignaturePad = forwardRef<
           onEnd={() => onEmptyChange?.(Boolean(padRef.current?.isEmpty()))}
         />
         <div className="pointer-events-none absolute inset-x-6 bottom-8 border-t border-dashed border-neutral-400" />
-        <p className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[11px] text-neutral-400">
+        <p className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-xs text-neutral-500">
           Firmá acá
         </p>
       </div>

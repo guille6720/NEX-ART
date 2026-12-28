@@ -96,7 +96,7 @@ export function SignedState({
           <iframe
             title="Comprobante firmado"
             src={signedPdfUrl}
-            className="h-[70vh] w-full rounded-2xl border-2 border-neutral-300 bg-white"
+            className="h-[70vh] w-full rounded-2xl border-2 border-input bg-card"
           />
         </div>
       ) : (
