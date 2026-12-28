@@ -42,6 +42,7 @@ export function makeTables({ seedPhoneTrip = false } = {}) {
           driver_id: DRIVER_ID,
           patient_name: "Paciente Celular Demo",
           patient_dni: "00000099",
+          patient_phone: "11 5555-0199",
           claim_number: "DEMO-PHONE-01",
           order_number: "ORD-PHONE-01",
           include_item: true,

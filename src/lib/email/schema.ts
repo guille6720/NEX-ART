@@ -48,6 +48,7 @@ export type EmailWebhookInput = z.infer<typeof emailWebhookSchema>
 export type ParsedTripFields = {
   patient_name: string | null
   patient_dni: string | null
+  patient_phone: string | null
   claim_number: string | null
   origin_address: string | null
   destination_address: string | null

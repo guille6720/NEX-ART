@@ -114,6 +114,7 @@ export default async function DriverTripSignPage({
         artName={art.name}
         patientName={trip.patient_name}
         patientDni={trip.patient_dni}
+        patientPhone={trip.patient_phone}
         claimNumber={trip.claim_number}
         orderNumber={trip.order_number}
         returnOrderNumber={trip.return_order_number}

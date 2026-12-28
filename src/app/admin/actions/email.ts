@@ -49,6 +49,7 @@ export async function createTripFromEmailIntake(
     driver_id: null,
     patient_name: String(formData.get("patient_name") ?? ""),
     patient_dni: String(formData.get("patient_dni") ?? ""),
+    patient_phone: String(formData.get("patient_phone") ?? ""),
     claim_number: String(formData.get("claim_number") ?? ""),
     order_number: String(formData.get("order_number") ?? ""),
     return_order_number: String(formData.get("return_order_number") ?? ""),
@@ -85,6 +86,7 @@ export async function createTripFromEmailIntake(
     art_id: parsed.data.art_id,
     patient_name: parsed.data.patient_name,
     patient_dni: parsed.data.patient_dni.trim() || null,
+    patient_phone: parsed.data.patient_phone.trim() || null,
     claim_number: parsed.data.claim_number.trim() || null,
     order_number: parsed.data.order_number.trim() || null,
     return_order_number:
@@ -126,6 +128,7 @@ export async function createTripFromEmailIntake(
         ...(intake.parsed_fields ?? {}),
         patient_name: parsed.data.patient_name,
         patient_dni: parsed.data.patient_dni,
+        patient_phone: parsed.data.patient_phone,
         claim_number: parsed.data.claim_number,
         origin_address: parsed.data.origin_address,
         destination_address: parsed.data.destination_address,

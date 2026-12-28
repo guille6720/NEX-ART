@@ -1,5 +1,6 @@
 import { normalizeDni, normalizeCuit, normalizeHeader } from "@/lib/admin/normalize"
 import { parseArgentinaDateTimeText } from "@/lib/datetime"
+import { isValidPatientPhone } from "@/lib/patient-phone"
 import type { ParsedTripFields } from "@/lib/email/schema"
 
 const LABEL_ALIASES: Record<keyof Omit<ParsedTripFields, "art_name_hint" | "art_cuit_hint">, string[]> = {
@@ -12,6 +13,15 @@ const LABEL_ALIASES: Record<keyof Omit<ParsedTripFields, "art_name_hint" | "art_
     "nombre",
   ],
   patient_dni: ["dni", "documento", "nro documento", "numero de documento", "dni paciente"],
+  // Solo etiquetas que nombran al paciente: "Tel:" suele ser la firma de quien manda el correo.
+  patient_phone: [
+    "telefono del paciente",
+    "telefono paciente",
+    "tel del paciente",
+    "tel paciente",
+    "celular del paciente",
+    "celular paciente",
+  ],
   claim_number: [
     "siniestro",
     "nro siniestro",
@@ -61,6 +71,7 @@ export function parseTripFieldsFromEmail(input: {
   const fields: ParsedTripFields = {
     patient_name: null,
     patient_dni: null,
+    patient_phone: null,
     claim_number: null,
     origin_address: null,
     destination_address: null,
@@ -151,6 +162,10 @@ function cleanValue(
   if (field === "patient_dni") {
     const dni = normalizeDni(trimmed)
     return dni.length >= 6 ? dni : null
+  }
+
+  if (field === "patient_phone") {
+    return isValidPatientPhone(trimmed) ? trimmed : null
   }
 
   if (field === "scheduled_at") {

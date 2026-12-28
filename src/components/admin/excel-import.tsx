@@ -80,6 +80,7 @@ export function ExcelImport({
           row: row.row,
           patient_name: row.patient_name,
           patient_dni: row.patient_dni,
+          patient_phone: row.patient_phone,
           claim_number: row.claim_number,
           order_number: row.order_number,
           origin_address: row.origin_address,

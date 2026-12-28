@@ -218,6 +218,9 @@ export default async function TripsPage({
                         {trip.order_number ? ` · Orden ${trip.order_number}` : ""}
                         {" · "}{TRIP_MODALITY_LABELS[trip.trip_modality ?? "solo_ida"]}
                       </p>
+                      {trip.patient_phone ? (
+                        <p className="text-xs text-muted-foreground">Tel. {trip.patient_phone}</p>
+                      ) : null}
                       <p className="text-xs text-muted-foreground">{artName.get(trip.art_id) ?? "ART"}</p>
                     </td>
                     <td className="block min-w-0 px-3 text-xs text-muted-foreground xl:table-cell xl:max-w-56 xl:py-3">

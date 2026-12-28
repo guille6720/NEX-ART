@@ -1,10 +1,12 @@
 import { normalizeDni, normalizeHeader } from "@/lib/admin/normalize"
+import { isValidPatientPhone } from "@/lib/patient-phone"
 import type { ManualTripModality } from "@/lib/constants"
 import { argentinaDateParts, argentinaLocalInputToIso, pad, parseArgentinaDateTimeText } from "@/lib/datetime"
 
 const aliases = {
   patient_name: ["apellido y nombre", "nombre y apellido", "nombre del paciente", "paciente", "afiliado", "nombre"],
   patient_dni: ["dni del paciente", "dni/cuil/cuit", "dni cuil cuit", "número de documento", "dni", "documento", "cuil", "cuit"],
+  patient_phone: ["teléfono del paciente", "telefono del paciente", "teléfono", "telefono", "tel.", "tel", "celular", "cel.", "cel", "whatsapp"],
   claim_number: ["nº de siniestro", "n° de siniestro", "número de siniestro", "nro de siniestro", "nro siniestro", "siniestro", "expediente"],
   order_number: ["nº de orden", "n° de orden", "número de orden", "nro de orden", "nro orden", "orden", "nro traslado", "nro. traslado"],
   origin_address: ["domicilio de origen", "domicilio de retiro", "dirección de origen", "domicilio", "origen", "desde", "retiro"],
@@ -70,6 +72,11 @@ function readDni(value: string) {
   const start = /^\s*(\d[\d. -]*\d|\d)/.exec(value)?.[1]
   const digits = start ? normalizeDni(start) : ""
   return /^\d{6,10}$/.test(digits) ? digits : undefined
+}
+
+function readPhone(value: string) {
+  const phone = /^[+(\d][\d ()+./-]*/.exec(value)?.[0].replace(/[ (+./-]+$/, "")
+  return phone && isValidPatientPhone(phone) ? phone : undefined
 }
 
 function readDay(text: string) {
@@ -310,6 +317,7 @@ export function parseTripText(source: string) {
   const fields: TripTextFields = {
     patient_name: values.patient_name ?? narrative?.[1].trim(),
     patient_dni: dni,
+    patient_phone: values.patient_phone ? readPhone(values.patient_phone) : undefined,
     claim_number: values.claim_number,
     order_number: values.order_number,
     origin_address: values.origin_address ?? route?.[1].trim(),

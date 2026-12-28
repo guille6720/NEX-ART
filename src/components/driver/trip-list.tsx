@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { CheckCircle2, ChevronRight, MapPin, Navigation, PenLine } from "lucide-react"
 import { ConfirmReceipt } from "@/components/driver/confirm-receipt"
+import { PatientContact } from "@/components/driver/patient-contact"
 import { TurnHighlight } from "@/components/turn-highlight"
 import { buttonVariants } from "@/components/ui/button"
 import { formatArgentina, argentinaIsoHasClock } from "@/lib/datetime"
@@ -62,7 +63,8 @@ export function DriverTripList({
                     </span>
                   </div>
                 </Link>
-                <div className="px-4 pb-4">
+                <div className="grid gap-4 px-4 pb-4">
+                  <PatientContact phone={trip.patient_phone} scheduledAt={trip.scheduled_at} />
                   <ConfirmReceipt key={trip.trip_revision} driverAccess={accessToken} tripAccess={trip.token}
                     revision={trip.trip_revision} receivedAt={trip.driver_received_at} surface="list" />
                 </div>

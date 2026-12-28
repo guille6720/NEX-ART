@@ -81,6 +81,7 @@ async function readManualTrip(
     driver_id: driverId,
     patient_name: String(formData.get("patient_name") ?? ""),
     patient_dni: String(formData.get("patient_dni") ?? ""),
+    patient_phone: String(formData.get("patient_phone") ?? ""),
     claim_number: String(formData.get("claim_number") ?? ""),
     order_number: String(formData.get("order_number") ?? ""),
     return_order_number: String(formData.get("return_order_number") ?? ""),
@@ -275,6 +276,7 @@ export async function importTrips(input: unknown): Promise<
           driver_id: parsed.data.driver_id,
           patient_name: row.patient_name,
           patient_dni: row.patient_dni,
+          patient_phone: row.patient_phone,
           claim_number: row.claim_number ?? "",
           order_number: row.order_number ?? "",
           include_item: "0",
@@ -388,6 +390,7 @@ function tripPayload(
     driver_id: string | null
     patient_name: string
     patient_dni: string
+    patient_phone: string
     claim_number?: string
     order_number?: string
     return_order_number?: string
@@ -409,6 +412,7 @@ function tripPayload(
     driver_id: input.driver_id,
     patient_name: input.patient_name,
     patient_dni: input.patient_dni.trim() || null,
+    patient_phone: input.patient_phone.trim() || null,
     claim_number: claim || null,
     order_number: order || null,
     return_order_number:

@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { DRIVER_TYPES, MANUAL_TRIP_MODALITIES, TRIP_STATUSES } from "@/lib/constants"
 import { isValidCuit, normalizeCuit, normalizeDni } from "@/lib/admin/normalize"
+import { PATIENT_PHONE_ERROR, isValidPatientPhone } from "@/lib/patient-phone"
 import { argentinaDateOrDateTimeToIso, argentinaLocalInputToIso } from "@/lib/datetime"
 
 export const driverSchema = z.object({
@@ -41,12 +42,20 @@ const optionalDni = z
     "El DNI tiene que tener entre 6 y 10 dígitos.",
   )
 
+const optionalPhone = z
+  .string()
+  .trim()
+  .optional()
+  .default("")
+  .refine((value) => !value || isValidPatientPhone(value), PATIENT_PHONE_ERROR)
+
 export const tripFormSchema = z
   .object({
     art_id: z.uuid("Elegí una ART."),
     driver_id: z.uuid().nullable(),
     patient_name: z.string().trim().min(1, "Ingresá el nombre del paciente.").max(200),
     patient_dni: optionalDni,
+    patient_phone: optionalPhone,
     claim_number: z.string().trim().max(80).optional().default(""),
     order_number: z.string().trim().max(80).optional().default(""),
     return_order_number: z.string().trim().max(80).optional().default(""),
@@ -102,6 +111,7 @@ export const importRowSchema = z.object({
   row: z.number().int().positive(),
   patient_name: z.string().trim().min(1).max(200),
   patient_dni: z.string().trim().max(10).optional().default(""),
+  patient_phone: optionalPhone,
   claim_number: z.string().trim().max(80).optional().default(""),
   order_number: z.string().trim().max(80).optional().default(""),
   origin_address: z.string().trim().min(1).max(300),

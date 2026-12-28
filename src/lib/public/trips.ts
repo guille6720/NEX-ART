@@ -62,6 +62,7 @@ export async function getPublicTripByToken(token: string): Promise<PublicTripVie
     driver_id: row.driver_id,
     patient_name: row.patient_name,
     patient_dni: row.patient_dni,
+    patient_phone: row.patient_phone ?? null,
     claim_number: row.claim_number ?? null,
     order_number: row.order_number ?? null,
     return_order_number: row.return_order_number ?? null,
