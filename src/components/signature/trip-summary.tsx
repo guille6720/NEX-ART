@@ -1,3 +1,4 @@
+import { PatientContact } from "@/components/driver/patient-contact"
 import { TurnHighlight } from "@/components/turn-highlight"
 import { TRIP_MODALITY_LABELS } from "@/lib/constants"
 import type { TripModality } from "@/types/database"
@@ -6,6 +7,7 @@ export function TripSummary({
   artName,
   patientName,
   patientDni,
+  patientPhone,
   claimNumber,
   orderNumber,
   returnOrderNumber,
@@ -19,6 +21,8 @@ export function TripSummary({
   artName: string
   patientName: string
   patientDni?: string | null
+  /** Solo antes de firmar: el comprobante firmado no lo muestra. */
+  patientPhone?: string | null
   claimNumber?: string | null
   orderNumber?: string | null
   returnOrderNumber?: string | null
@@ -70,9 +74,12 @@ export function TripSummary({
         label={modality === "solo_retorno" ? "Turno de retorno" : "Turno"}
       />
       {returnAt ? <TurnHighlight iso={returnAt} label="Retorno" tone="soft" /> : null}
-      <div className="border-b px-4 py-4">
-        <p className="text-sm font-medium text-muted-foreground">Paciente</p>
-        <p className="text-2xl leading-tight font-bold break-words">{patientName}</p>
+      <div className="grid gap-3 border-b px-4 py-4">
+        <div>
+          <p className="text-sm font-medium text-muted-foreground">Paciente</p>
+          <p className="text-2xl leading-tight font-bold break-words">{patientName}</p>
+        </div>
+        <PatientContact phone={patientPhone} scheduledAt={scheduledAt} />
       </div>
       <dl>
         {rows.map((row) => (

@@ -20,7 +20,7 @@ export async function getDriverByAccessToken(token: string) {
 }
 
 const DRIVER_TRIP_FIELDS =
-  "id, token, patient_name, patient_dni, claim_number, order_number, return_order_number, trip_modality, origin_address, destination_address, scheduled_at, return_at, status, trip_revision, driver_received_at, signed_at, signed_pdf_url"
+  "id, token, patient_name, patient_dni, patient_phone, claim_number, order_number, return_order_number, trip_modality, origin_address, destination_address, scheduled_at, return_at, status, trip_revision, driver_received_at, signed_at, signed_pdf_url"
 
 const RECENT_SIGNED_LIMIT = 100
 

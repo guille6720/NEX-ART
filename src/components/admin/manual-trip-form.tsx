@@ -389,6 +389,18 @@ export function ManualTripForm({
             placeholder="Se puede completar o corregir en el enlace"
           />
         </Field>
+        <Field label="Teléfono del paciente (opcional)" htmlFor="patient_phone" error={errors?.patient_phone}>
+          <Input
+            {...inputProps("patient_phone")}
+            type="tel"
+            maxLength={40}
+            placeholder="Con característica, ej. 11 5555-1234"
+            aria-describedby="patient-phone-help"
+          />
+          <p id="patient-phone-help" className="text-xs text-muted-foreground">
+            Lo ve el chofer para coordinar el horario. No sale en el voucher.
+          </p>
+        </Field>
 
         <Field
           label="Origen del viaje (calle/localidad)"

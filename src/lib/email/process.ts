@@ -135,6 +135,7 @@ export async function processInboundEmail(
     art_id: artId!,
     patient_name: parsed.patient_name!,
     patient_dni: parsed.patient_dni?.trim() || null,
+    patient_phone: parsed.patient_phone,
     claim_number: parsed.claim_number?.trim() || null,
     order_number: null,
     include_item: false,

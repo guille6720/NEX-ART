@@ -1,11 +1,13 @@
 import { buildArgentinaIso, parseArgentinaDateTimeText } from "@/lib/datetime"
 import { MAX_SPREADSHEET_BYTES, isSpreadsheetUpload } from "@/lib/uploads"
 import { normalizeDni, normalizeHeader } from "@/lib/admin/normalize"
+import { PATIENT_PHONE_ERROR, isValidPatientPhone } from "@/lib/patient-phone"
 import type { TripModality } from "@/types/database"
 
 export const IMPORT_FIELDS = [
   { key: "patient_name", label: "Paciente", required: true },
   { key: "patient_dni", label: "DNI", required: false },
+  { key: "patient_phone", label: "Teléfono del paciente", required: false },
   { key: "claim_number", label: "Siniestro", required: false },
   { key: "order_number", label: "Nº traslado / orden", required: false },
   { key: "origin_address", label: "Origen", required: true },
@@ -26,6 +28,13 @@ const HEADER_ALIASES: Record<string, ImportField> = {
   dni: "patient_dni",
   documento: "patient_dni",
   "dni paciente": "patient_dni",
+  telefono: "patient_phone",
+  tel: "patient_phone",
+  celular: "patient_phone",
+  "telefono paciente": "patient_phone",
+  "telefono del paciente": "patient_phone",
+  "celular paciente": "patient_phone",
+  "celular del paciente": "patient_phone",
   siniestro: "claim_number",
   "nro siniestro": "claim_number",
   "n siniestro": "claim_number",
@@ -77,6 +86,7 @@ export type ParsedSheetRow = {
   row: number
   patient_name: string
   patient_dni: string
+  patient_phone: string
   claim_number: string
   order_number: string
   origin_address: string
@@ -214,6 +224,9 @@ export function applyMapping(entry: SheetRowSource, mapping: ColumnMapping): Par
 
   const patientName = read("patient_name")
   const dni = normalizeDni(read("patient_dni"))
+  const phoneText = read("patient_phone")
+  // "-" o "no tiene" equivalen a vacío.
+  const phone = /\d/.test(phoneText) ? phoneText : ""
   const claim = read("claim_number")
   const order = read("order_number")
   const origin = read("origin_address")
@@ -235,6 +248,8 @@ export function applyMapping(entry: SheetRowSource, mapping: ColumnMapping): Par
     error = "Hay campos vacíos."
   } else if (dni && (dni.length < 6 || dni.length > 10)) {
     error = "El DNI tiene que tener entre 6 y 10 dígitos."
+  } else if (phone && !isValidPatientPhone(phone)) {
+    error = PATIENT_PHONE_ERROR
   } else if (!scheduled) {
     error = rawDate ? `No pude leer la fecha "${rawDate}".` : "Falta la fecha."
   }
@@ -243,6 +258,7 @@ export function applyMapping(entry: SheetRowSource, mapping: ColumnMapping): Par
     row: entry.row,
     patient_name: patientName,
     patient_dni: dni,
+    patient_phone: phone,
     claim_number: claim,
     order_number: order,
     origin_address: origin,

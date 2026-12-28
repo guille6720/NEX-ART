@@ -41,6 +41,7 @@ export type Trip = {
   driver_id: string | null
   patient_name: string
   patient_dni: string | null
+  patient_phone: string | null
   claim_number: string | null
   order_number: string | null
   return_order_number: string | null
@@ -139,6 +140,7 @@ export type Database = {
           driver_id?: string | null
           patient_name: string
           patient_dni?: string | null
+          patient_phone?: string | null
           claim_number?: string | null
           order_number?: string | null
           return_order_number?: string | null
@@ -168,6 +170,7 @@ export type Database = {
           driver_id?: string | null
           patient_name?: string
           patient_dni?: string | null
+          patient_phone?: string | null
           claim_number?: string | null
           order_number?: string | null
           return_order_number?: string | null

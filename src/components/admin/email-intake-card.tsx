@@ -190,6 +190,16 @@ export function EmailIntakeCard({
               placeholder="Se puede completar en el enlace"
             />
           </Field>
+          <Field label="Teléfono del paciente (opcional)" htmlFor={`patient-phone-${intake.id}`}>
+            <Input
+              id={`patient-phone-${intake.id}`}
+              name="patient_phone"
+              type="tel"
+              maxLength={40}
+              defaultValue={String(fields.patient_phone ?? "")}
+              placeholder="Lo ve el chofer, no sale en el voucher"
+            />
+          </Field>
           <Field label="Siniestro (opcional)" htmlFor={`claim-${intake.id}`}>
             <Input
               id={`claim-${intake.id}`}

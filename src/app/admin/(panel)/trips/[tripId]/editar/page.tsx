@@ -55,6 +55,7 @@ export default async function EditTripPage({ params }: { params: Promise<{ tripI
           fields: {
             patient_name: trip.patient_name,
             patient_dni: trip.patient_dni ?? "",
+            patient_phone: trip.patient_phone ?? "",
             claim_number: trip.claim_number ?? "",
             order_number: trip.order_number ?? "",
             return_order_number: trip.return_order_number ?? "",
