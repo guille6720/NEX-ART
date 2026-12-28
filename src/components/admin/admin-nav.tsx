@@ -12,6 +12,7 @@ const links = [
   { href: "/admin/vouchers", label: "Carpetas" },
   { href: "/admin/email", label: "Emails" },
   { href: "/admin/billing", label: "Facturación" },
+  { href: "/admin/suscripcion", label: "Suscripción" },
 ]
 
 export function AdminNav({ canManageCompanies }: { canManageCompanies: boolean }) {
