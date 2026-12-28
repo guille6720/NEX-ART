@@ -31,9 +31,7 @@ export default async function DriverHomePage({
     )
   }
 
-  const trips = await listDriverTrips(driver.id)
-  const pending = trips.filter((trip) => trip.status === "pendiente" || trip.status === "asignado")
-  const done = trips.filter((trip) => trip.status === "firmado")
+  const { pending, done } = await listDriverTrips(driver.id)
 
   return (
     <main className="min-h-full bg-neutral-100 text-neutral-950">

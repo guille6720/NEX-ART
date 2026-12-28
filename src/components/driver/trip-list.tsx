@@ -58,7 +58,7 @@ export function DriverTripList({
 
       <section className="grid gap-3">
         <h2 className="text-sm font-semibold tracking-wide text-neutral-500 uppercase">
-          Firmados ({done.length})
+          Últimos firmados ({done.length})
         </h2>
         {done.length === 0 ? (
           <p className="text-sm text-neutral-500">Todavía no hay vouchers firmados.</p>
