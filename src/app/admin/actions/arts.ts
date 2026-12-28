@@ -67,7 +67,7 @@ export async function uploadArtTemplate(
   _previous: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult | null> {
-  const { supabase } = await requireUser()
+  const { supabase, companyId } = await requireUser()
   const artId = String(formData.get("art_id") ?? "")
   const file = formData.get("file")
 
@@ -81,7 +81,11 @@ export async function uploadArtTemplate(
   const bytes = new Uint8Array(await file.arrayBuffer())
   if (!assertPdfMagic(bytes)) return failure("El contenido del archivo no es un PDF válido.")
 
-  const path = templateStoragePath(artId)
+  const { data: art, error: artError } = await supabase
+    .from("arts").select("id").eq("id", artId).maybeSingle()
+  if (artError || !art) return failure("No pudimos encontrar esa ART.")
+
+  const path = templateStoragePath(companyId, artId)
   const { error: uploadError } = await supabase.storage
     .from(STORAGE_BUCKETS.templates)
     .upload(path, bytes, { contentType: "application/pdf", upsert: true })

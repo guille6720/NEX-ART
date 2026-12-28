@@ -9,16 +9,19 @@ const links = [
   { href: "/admin/trips/new", label: "Cargar" },
   { href: "/admin/arts", label: "ARTs" },
   { href: "/admin/drivers", label: "Choferes" },
+  { href: "/admin/vouchers", label: "Carpetas" },
   { href: "/admin/email", label: "Emails" },
   { href: "/admin/billing", label: "Facturación" },
+  { href: "/admin/suscripcion", label: "Suscripción" },
 ]
 
-export function AdminNav() {
+export function AdminNav({ canManageCompanies }: { canManageCompanies: boolean }) {
   const pathname = usePathname()
+  const visibleLinks = canManageCompanies ? [...links, { href: "/admin/empresas", label: "Empresas" }] : links
 
   return (
     <nav className="flex gap-1 overflow-x-auto md:flex-col">
-      {links.map((link) => {
+      {visibleLinks.map((link) => {
         const active =
           link.href === "/admin" ? pathname === "/admin" : pathname.startsWith(link.href)
 

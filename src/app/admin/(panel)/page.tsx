@@ -2,6 +2,8 @@ import Link from "next/link"
 import { AssignDriverSelect } from "@/components/admin/assign-driver-select"
 import { controlClassName, Field } from "@/components/admin/field"
 import { TripShareButtons } from "@/components/admin/trip-share-buttons"
+import { DeleteTripButton } from "@/components/admin/delete-trip-button"
+import { TripReceiptRefresh } from "@/components/admin/trip-receipt-refresh"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -61,7 +63,7 @@ export default async function TripsPage({
     await Promise.all([
       query.range(fromIndex, fromIndex + TRIP_PAGE_SIZE - 1),
       supabase.from("arts").select("id, name").order("name"),
-      supabase.from("drivers").select("id, name, phone, active").order("name"),
+      supabase.from("drivers").select("id, name, phone, active, access_token").order("name"),
       Promise.all(
         TRIP_STATUSES.map(async (status) => {
           const result = await supabase
@@ -74,7 +76,10 @@ export default async function TripsPage({
     ])
 
   const artName = new Map((arts ?? []).map((art) => [art.id, art.name]))
-  const driverPhone = new Map((drivers ?? []).map((driver) => [driver.id, driver.phone]))
+  const driverById = new Map((drivers ?? []).map((driver) => [driver.id, driver]))
+  const watchingReceipts = (trips ?? []).some((trip) =>
+    trip.driver_id && !trip.driver_received_at && (trip.status === "pendiente" || trip.status === "asignado"),
+  )
   const total = count ?? 0
   const pages = Math.max(1, Math.ceil(total / TRIP_PAGE_SIZE))
 
@@ -85,9 +90,10 @@ export default async function TripsPage({
           <h1 className="text-2xl font-semibold tracking-tight">Traslados</h1>
           <p className="text-sm text-muted-foreground">{total} en esta vista</p>
         </div>
-        <Link href="/admin/trips/new" className={cn(buttonVariants())}>
-          Cargar traslados
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <TripReceiptRefresh watching={watchingReceipts} />
+          <Link href="/admin/trips/new" className={cn(buttonVariants())}>Cargar traslados</Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -158,28 +164,28 @@ export default async function TripsPage({
         </p>
       ) : (
         <div className="overflow-x-auto rounded-xl border bg-card">
-          <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="bg-muted/50 text-xs text-muted-foreground">
+          <table className="block w-full text-left text-sm xl:table">
+            <thead className="hidden bg-muted/50 text-xs text-muted-foreground xl:table-header-group">
               <tr>
                 <th className="px-3 py-2 font-medium">Fecha</th>
                 <th className="px-3 py-2 font-medium">Paciente</th>
                 <th className="px-3 py-2 font-medium">Recorrido</th>
                 <th className="px-3 py-2 font-medium">Estado</th>
                 <th className="px-3 py-2 font-medium">Chofer</th>
-                <th className="px-3 py-2 font-medium" />
+                <th className="px-3 py-2 font-medium">Acciones</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="block xl:table-row-group">
               {(trips ?? []).length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-3 py-8 text-muted-foreground">
+                <tr className="block xl:table-row">
+                  <td colSpan={6} className="block px-3 py-8 text-muted-foreground xl:table-cell">
                     No hay traslados con estos filtros.
                   </td>
                 </tr>
               ) : (
                 (trips ?? []).map((trip) => (
-                  <tr key={trip.id} className="border-t align-top">
-                    <td className="px-3 py-3 whitespace-nowrap">
+                  <tr key={trip.id} className="grid grid-cols-1 gap-y-2 border-t py-3 align-top sm:grid-cols-2 xl:table-row">
+                    <td className="block px-3 whitespace-nowrap xl:table-cell xl:py-3">
                       {formatArgentina(
                         trip.scheduled_at,
                         argentinaIsoHasClock(trip.scheduled_at),
@@ -188,7 +194,7 @@ export default async function TripsPage({
                         {INTAKE_CHANNEL_LABELS[trip.canal_ingreso]}
                       </p>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="block px-3 xl:table-cell xl:py-3">
                       <p className="font-medium">{trip.patient_name}</p>
                       <p className="text-xs text-muted-foreground">
                         {trip.patient_dni ? `DNI ${trip.patient_dni}` : "DNI pendiente"}
@@ -198,7 +204,7 @@ export default async function TripsPage({
                       </p>
                       <p className="text-xs text-muted-foreground">{artName.get(trip.art_id) ?? "ART"}</p>
                     </td>
-                    <td className="max-w-56 px-3 py-3 text-xs text-muted-foreground">
+                    <td className="block min-w-0 px-3 text-xs text-muted-foreground xl:table-cell xl:max-w-56 xl:py-3">
                       <p className="truncate" title={trip.origin_address}>
                         {trip.origin_address}
                       </p>
@@ -206,10 +212,18 @@ export default async function TripsPage({
                         {trip.destination_address}
                       </p>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="block px-3 xl:table-cell xl:py-3">
                       <Badge variant={badgeVariant[trip.status]}>{TRIP_STATUS_LABELS[trip.status]}</Badge>
+                      {trip.driver_received_at ? (
+                        <p className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                          Recepción confirmada
+                          <span className="block font-normal">{formatArgentina(trip.driver_received_at, true)}</span>
+                        </p>
+                      ) : trip.driver_id && (trip.status === "pendiente" || trip.status === "asignado") ? (
+                        <p className="mt-1 text-xs text-muted-foreground">Recepción pendiente</p>
+                      ) : null}
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="block min-w-0 px-3 xl:table-cell xl:py-3">
                       <AssignDriverSelect
                         tripId={trip.id}
                         driverId={trip.driver_id}
@@ -217,12 +231,23 @@ export default async function TripsPage({
                         drivers={drivers ?? []}
                       />
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="block space-y-2 px-3 xl:table-cell xl:py-3">
+                      <div className="flex flex-wrap gap-1">
+                        {trip.status === "pendiente" || trip.status === "asignado" ? (
+                          <Link href={`/admin/trips/${trip.id}/editar`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+                            Editar
+                          </Link>
+                        ) : null}
+                        {trip.status !== "firmado" && !trip.signed_pdf_url ? (
+                          <DeleteTripButton tripId={trip.id} patientName={trip.patient_name} />
+                        ) : null}
+                      </div>
                       <TripShareButtons
                         token={trip.token}
                         patientName={trip.patient_name}
                         scheduledAt={trip.scheduled_at}
-                        phone={trip.driver_id ? driverPhone.get(trip.driver_id) : null}
+                        phone={trip.driver_id ? driverById.get(trip.driver_id)?.phone : null}
+                        driverAccess={trip.driver_id ? driverById.get(trip.driver_id)?.access_token : null}
                       />
                     </td>
                   </tr>

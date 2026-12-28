@@ -28,20 +28,13 @@ export async function updateSession(request: NextRequest) {
 
   const { data } = await supabase.auth.getUser()
   const pathname = request.nextUrl.pathname
-  const isLogin = pathname === "/admin/login"
+  const publicPage = ["/admin/login", "/admin/recuperar", "/admin/confirmar"].includes(pathname)
 
-  if (!data.user && !isLogin) {
+  if (!data.user && !publicPage) {
     const redirectUrl = request.nextUrl.clone()
     redirectUrl.pathname = "/admin/login"
     redirectUrl.search = ""
     redirectUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`)
-    return copyCookies(NextResponse.redirect(redirectUrl), supabaseResponse)
-  }
-
-  if (data.user && isLogin) {
-    const redirectUrl = request.nextUrl.clone()
-    redirectUrl.pathname = "/admin"
-    redirectUrl.search = ""
     return copyCookies(NextResponse.redirect(redirectUrl), supabaseResponse)
   }
 

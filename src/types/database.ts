@@ -52,6 +52,8 @@ export type Trip = {
   scheduled_at: string
   return_at: string | null
   status: TripStatus
+  trip_revision: number
+  driver_received_at: string | null
   signer_name: string | null
   signer_dni: string | null
   signer_relation: SignerRelation | null
@@ -86,7 +88,7 @@ export type Database = {
   public: {
     Tables: {
       arts: {
-        Row: Art
+        Row: Art & { company_id: string }
         Insert: {
           id?: string
           name: string
@@ -108,7 +110,7 @@ export type Database = {
         Relationships: []
       }
       drivers: {
-        Row: Driver
+        Row: Driver & { company_id: string }
         Insert: {
           id?: string
           name: string
@@ -128,8 +130,9 @@ export type Database = {
         Relationships: []
       }
       trips: {
-        Row: Trip
+        Row: Trip & { company_id: string }
         Insert: {
+          company_id?: string
           id?: string
           token?: string
           art_id: string
@@ -147,6 +150,8 @@ export type Database = {
           scheduled_at: string
           return_at?: string | null
           status?: TripStatus
+          trip_revision?: number
+          driver_received_at?: string | null
           signer_name?: string | null
           signer_dni?: string | null
           signer_relation?: SignerRelation | null
@@ -174,6 +179,8 @@ export type Database = {
           scheduled_at?: string
           return_at?: string | null
           status?: TripStatus
+          trip_revision?: number
+          driver_received_at?: string | null
           signer_name?: string | null
           signer_dni?: string | null
           signer_relation?: SignerRelation | null
@@ -186,23 +193,24 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "trips_art_id_fkey"
-            columns: ["art_id"]
+            columns: ["company_id", "art_id"]
             isOneToOne: false
             referencedRelation: "arts"
-            referencedColumns: ["id"]
+            referencedColumns: ["company_id", "id"]
           },
           {
             foreignKeyName: "trips_driver_id_fkey"
-            columns: ["driver_id"]
+            columns: ["company_id", "driver_id"]
             isOneToOne: false
             referencedRelation: "drivers"
-            referencedColumns: ["id"]
+            referencedColumns: ["company_id", "id"]
           },
         ]
       }
       email_intakes: {
-        Row: EmailIntake
+        Row: EmailIntake & { company_id: string }
         Insert: {
+          company_id?: string
           id?: string
           idempotency_key: string
           message_id?: string | null
@@ -243,23 +251,35 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "email_intakes_art_id_fkey"
-            columns: ["art_id"]
+            columns: ["company_id", "art_id"]
             isOneToOne: false
             referencedRelation: "arts"
-            referencedColumns: ["id"]
+            referencedColumns: ["company_id", "id"]
           },
           {
             foreignKeyName: "email_intakes_trip_id_fkey"
-            columns: ["trip_id"]
+            columns: ["company_id", "trip_id"]
             isOneToOne: false
             referencedRelation: "trips"
-            referencedColumns: ["id"]
+            referencedColumns: ["company_id", "id"]
           },
         ]
       }
     }
     Views: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      confirm_driver_trip_receipt: {
+        Args: { driver_access: string; trip_access: string; expected_revision: number }
+        Returns: string | null
+      }
+      current_company_id: { Args: Record<string, never>; Returns: string | null }
+      current_company_name: { Args: Record<string, never>; Returns: string | null }
+      claim_company_invitation: { Args: Record<string, never>; Returns: string | null }
+      prepare_company_invitation: {
+        Args: { company_name: string; admin_email: string }
+        Returns: boolean
+      }
+    }
     Enums: {
       driver_type: DriverType
       trip_status: TripStatus

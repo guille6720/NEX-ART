@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react"
 import Link from "next/link"
-import { createTrip } from "@/app/admin/actions/trips"
+import { createTrip, updateTrip } from "@/app/admin/actions/trips"
 import { parseTripText, type TripTextFields } from "@/lib/admin/parse-trip-text"
 import { Field, controlClassName } from "@/components/admin/field"
 import { TripShareButtons } from "@/components/admin/trip-share-buttons"
@@ -15,6 +15,7 @@ import {
   needsScheduledReturn,
   type ManualTripModality,
 } from "@/lib/constants"
+import type { TripModality } from "@/types/database"
 
 const modalityNotes: Record<ManualTripModality, string> = {
   solo_ida: "Se completa el voucher de ida.",
@@ -30,18 +31,29 @@ const modalityNotes: Record<ManualTripModality, string> = {
 export function ManualTripForm({
   arts,
   drivers,
+  initial,
 }: {
   arts: { id: string; name: string }[]
-  drivers: { id: string; name: string; phone: string | null }[]
+  drivers: { id: string; name: string; phone: string | null; access_token?: string }[]
+  initial?: {
+    id: string
+    revision: number
+    artId: string
+    driverId: string | null
+    modality: TripModality
+    fields: Omit<TripTextFields, "include_item"> & { include_item?: "0" | "1" }
+  }
 }) {
   const hasArts = arts.length > 0
   const [text, setText] = useState("")
-  const [fields, setFields] = useState<TripTextFields>({})
+  const [fields, setFields] = useState<Omit<TripTextFields, "include_item"> & {
+    include_item?: "0" | "1"
+  }>(initial?.fields ?? {})
   const [autofillMessage, setAutofillMessage] = useState("")
-  const [modality, setModality] = useState<ManualTripModality>("solo_ida")
-  const [artId, setArtId] = useState(arts[0]?.id ?? "")
-  const [driverId, setDriverId] = useState("")
-  const [state, action, pending] = useActionState(async (
+  const [modality, setModality] = useState<ManualTripModality>(initial?.modality ?? "solo_ida")
+  const [artId, setArtId] = useState(initial?.artId ?? arts[0]?.id ?? "")
+  const [driverId, setDriverId] = useState(initial?.driverId ?? "")
+  const [createdState, createAction, creating] = useActionState(async (
     previous: Awaited<ReturnType<typeof createTrip>>,
     formData: FormData,
   ) => {
@@ -54,6 +66,12 @@ export function ManualTripForm({
     }
     return result
   }, null)
+  const [editedState, editAction, editing] = useActionState(
+    updateTrip.bind(null, initial?.id ?? "", initial?.revision ?? 0),
+    null,
+  )
+  const state = initial ? editedState : createdState
+  const pending = initial ? editing : creating
   const errors = state?.ok === false ? state.fieldErrors : undefined
   const created = state?.ok ? state.data : []
   const needsReturn = needsScheduledReturn(modality)
@@ -91,12 +109,14 @@ export function ManualTripForm({
   return (
     <form
       className="grid gap-4"
+      action={initial ? editAction : undefined}
       onSubmit={(event) => {
+        if (initial) return
         event.preventDefault()
         const formData = new FormData(event.currentTarget)
         formData.set("trip_modality", modality)
         formData.set("include_item", fields.include_item ?? "0")
-        startTransition(() => action(formData))
+        startTransition(() => createAction(formData))
       }}
     >
       {!hasArts ? (
@@ -105,7 +125,7 @@ export function ManualTripForm({
         </p>
       ) : null}
 
-      <Field label="Datos del traslado" htmlFor="trip_text" error={errors?.trip_text}>
+      {!initial ? <Field label="Datos del traslado" htmlFor="trip_text" error={errors?.trip_text}>
         <Textarea
           id="trip_text"
           name="trip_text"
@@ -134,7 +154,7 @@ export function ManualTripForm({
           </Button>
           <p role="status" className="text-sm text-muted-foreground">{autofillMessage}</p>
         </div>
-      </Field>
+      </Field> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="ART" htmlFor="art_id" error={errors?.art_id}>
@@ -180,7 +200,7 @@ export function ManualTripForm({
             value={modality}
             onChange={(event) => setModality(event.target.value as ManualTripModality)}
           >
-            {MANUAL_TRIP_MODALITIES.map((value) => (
+            {MANUAL_TRIP_MODALITIES.filter((value) => !initial || value !== "ida_retorno_separado").map((value) => (
               <option key={value} value={value}>
                 {value === "ida_retorno"
                   ? "Ida y retorno (2 firmas en un enlace)"
@@ -397,12 +417,14 @@ export function ManualTripForm({
             token={trip.token}
             patientName={trip.patient_name}
             scheduledAt={trip.scheduled_at}
+            phone={drivers.find((driver) => driver.id === trip.driver_id)?.phone}
+            driverAccess={drivers.find((driver) => driver.id === trip.driver_id)?.access_token}
           />
         </div>
       ))}
       <div>
         <Button type="submit" disabled={pending || !hasArts}>
-          {pending ? "Guardando…" : "Crear traslado"}
+          {pending ? "Guardando…" : initial ? "Guardar cambios" : "Crear traslado"}
         </Button>
       </div>
     </form>

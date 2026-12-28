@@ -1,4 +1,5 @@
 export const APP_TIME_ZONE = "America/Argentina/Buenos_Aires"
+export const LEGACY_COMPANY_ID = "00000000-0000-4000-8000-000000000001"
 
 export const STORAGE_BUCKETS = {
   templates: "art-templates",

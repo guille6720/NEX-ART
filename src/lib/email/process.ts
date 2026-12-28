@@ -5,6 +5,7 @@ import { missingTripIssues, parseTripFieldsFromEmail } from "@/lib/email/parse"
 import { resolveArtFromEmail, type ArtMatchCandidate } from "@/lib/email/resolve-art"
 import type { EmailWebhookInput } from "@/lib/email/schema"
 import type { Database } from "@/types/database"
+import { LEGACY_COMPANY_ID } from "@/lib/constants"
 
 type EmailIntakeRow = Database["public"]["Tables"]["email_intakes"]["Row"]
 
@@ -26,10 +27,14 @@ export async function processInboundEmail(
 ): Promise<ProcessEmailResult> {
   const payload = normalizeEmailPayload(input)
   const supabase = createAdminClient()
+  // The existing inbound endpoint uses the legacy company's webhook secret.
+  // A sender or a payload hint cannot select the destination company.
+  const companyId = LEGACY_COMPANY_ID
 
   const { data: existing, error: existingError } = await supabase
     .from("email_intakes")
     .select("id, status, trip_id, issues")
+    .eq("company_id", companyId)
     .eq("idempotency_key", payload.idempotencyKey)
     .maybeSingle()
 
@@ -43,6 +48,7 @@ export async function processInboundEmail(
       const { data: trip } = await supabase
         .from("trips")
         .select("token")
+        .eq("company_id", companyId)
         .eq("id", existing.trip_id)
         .maybeSingle()
       tripToken = trip?.token ?? null
@@ -62,6 +68,7 @@ export async function processInboundEmail(
   const { data: artsData, error: artsError } = await supabase
     .from("arts")
     .select("id, name, cuit, inbound_emails")
+    .eq("company_id", companyId)
 
   if (artsError) {
     return { ok: false, status: 500, error: artsError.message }
@@ -89,6 +96,7 @@ export async function processInboundEmail(
     const { data: intake, error } = await supabase
       .from("email_intakes")
       .insert({
+        company_id: companyId,
         idempotency_key: payload.idempotencyKey,
         message_id: payload.messageId,
         from_email: payload.fromEmail,
@@ -123,6 +131,7 @@ export async function processInboundEmail(
   }
 
   const tripInsert: Database["public"]["Tables"]["trips"]["Insert"] = {
+    company_id: companyId,
     art_id: artId!,
     patient_name: parsed.patient_name!,
     patient_dni: parsed.patient_dni?.trim() || null,
@@ -149,6 +158,7 @@ export async function processInboundEmail(
     const { data: intake, error } = await supabase
       .from("email_intakes")
       .insert({
+        company_id: companyId,
         idempotency_key: payload.idempotencyKey,
         message_id: payload.messageId,
         from_email: payload.fromEmail,
@@ -189,6 +199,7 @@ export async function processInboundEmail(
   const { data: intake, error: intakeError } = await supabase
     .from("email_intakes")
     .insert({
+      company_id: companyId,
       idempotency_key: payload.idempotencyKey,
       message_id: payload.messageId,
       from_email: payload.fromEmail,

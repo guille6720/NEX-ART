@@ -19,18 +19,32 @@ export async function getDriverByAccessToken(token: string) {
   return data as Driver
 }
 
+const DRIVER_TRIP_FIELDS =
+  "id, token, patient_name, patient_dni, claim_number, order_number, return_order_number, trip_modality, origin_address, destination_address, scheduled_at, return_at, status, trip_revision, driver_received_at, signed_at, signed_pdf_url"
+
+const RECENT_SIGNED_LIMIT = 100
+
+/** Los pendientes se piden aparte para que los firmados no los dejen fuera del límite. */
 export async function listDriverTrips(driverId: string) {
   const supabase = createAdminClient()
-  const { data, error } = await supabase
-    .from("trips")
-    .select(
-      "id, token, patient_name, patient_dni, claim_number, order_number, return_order_number, trip_modality, origin_address, destination_address, scheduled_at, return_at, status, signed_at, signed_pdf_url",
-    )
-    .eq("driver_id", driverId)
-    .neq("status", "cancelado")
-    .order("scheduled_at", { ascending: true })
-    .limit(100)
+  const [pending, done] = await Promise.all([
+    supabase
+      .from("trips")
+      .select(DRIVER_TRIP_FIELDS)
+      .eq("driver_id", driverId)
+      .in("status", ["pendiente", "asignado"])
+      .order("scheduled_at", { ascending: true }),
+    supabase
+      .from("trips")
+      .select(DRIVER_TRIP_FIELDS)
+      .eq("driver_id", driverId)
+      .eq("status", "firmado")
+      .order("signed_at", { ascending: false })
+      .limit(RECENT_SIGNED_LIMIT),
+  ])
 
-  if (error) return [] as Trip[]
-  return (data ?? []) as Trip[]
+  return {
+    pending: (pending.data ?? []) as Trip[],
+    done: (done.data ?? []) as Trip[],
+  }
 }

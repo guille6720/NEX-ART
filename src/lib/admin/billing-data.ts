@@ -47,6 +47,8 @@ function mapTrip(row: BillingTripRow): BillingTrip {
     scheduled_at: row.scheduled_at,
     return_at: row.return_at ?? null,
     status: row.status,
+    trip_revision: row.trip_revision,
+    driver_received_at: row.driver_received_at,
     signer_name: row.signer_name,
     signer_dni: row.signer_dni,
     signer_relation: row.signer_relation,

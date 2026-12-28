@@ -42,7 +42,6 @@ export type StampTripInput = {
   signerName: string
   signerRelation: SignerRelation
   signerDni?: string | null
-  signedAt: Date
   gpsCoords: string | null
   signaturePng: Uint8Array
   /** Firma del retorno; si falta se reutiliza signaturePng. */
@@ -131,7 +130,6 @@ function stampSection(
   },
 ) {
   const scheduled = splitArgentinaDateTime(leg.at)
-  const signed = splitArgentinaDateTime(input.signedAt.toISOString())
 
   // Fila del voucher: Nº de Orden | Item (opcionales) | Hora ida | Hora retorno
   if (coords.order_number && input.orderNumber) {
@@ -184,13 +182,6 @@ function stampSection(
   if (coords.signer_dni && input.signerRelation === "familiar_acompanante" && input.signerDni) {
     drawField(page, font, coords.signer_dni, sanitizePdfText(`DNI ${input.signerDni}`))
   }
-
-  drawField(
-    page,
-    font,
-    coords.timestamp,
-    sanitizePdfText(`Firmado ${signed.date} ${signed.time}`),
-  )
 
   if (input.gpsCoords && coords.gps) {
     drawField(page, font, coords.gps, sanitizePdfText(`GPS ${input.gpsCoords}`))

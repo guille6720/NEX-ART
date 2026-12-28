@@ -18,13 +18,10 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
       <Field label="Contraseña" htmlFor="password">
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </Field>
-      {state?.ok === false ? <p className="text-sm text-destructive">{state.error}</p> : null}
+      {state?.ok === false ? <p role="alert" className="text-sm text-destructive">{state.error}</p> : null}
       <Button type="submit" className="h-9" disabled={pending}>
         {pending ? "Ingresando…" : "Ingresar"}
       </Button>
-      <p className="text-xs text-muted-foreground">
-        El registro público está desactivado. Si no tenés usuario, pedile el alta a quien administra el proyecto.
-      </p>
     </form>
   )
 }

@@ -50,7 +50,11 @@ export async function signTripByToken(
     | Pick<Art, "id" | "name" | "template_pdf_url" | "coordinates_config">[]
     | null
   const art = Array.isArray(artRaw) ? artRaw[0] : artRaw
-  const trip = data as Trip & { arts: unknown }
+  const trip = data as Trip & { company_id: string; arts: unknown }
+  const revision = trip.trip_revision ?? 1
+  if (body.trip_revision !== revision) {
+    return { ok: false, status: 409, error: "El traslado cambió. Volvé a abrir el enlace antes de firmar." }
+  }
 
   if (!art) {
     return { ok: false, status: 500, error: "El traslado no tiene una ART asociada." }
@@ -145,7 +149,6 @@ export async function signTripByToken(
       signerName,
       signerRelation: body.signer_relation,
       signerDni,
-      signedAt,
       gpsCoords,
       signaturePng,
       returnSignaturePng,
@@ -156,7 +159,7 @@ export async function signTripByToken(
     return { ok: false, status: 500, error: message }
   }
 
-  const signedPath = voucherStoragePath(trip.art_id, trip.id, signedAt)
+  const signedPath = voucherStoragePath(trip.company_id, trip.art_id, trip.id, signedAt)
   const { error: uploadError } = await supabase.storage
     .from(STORAGE_BUCKETS.vouchers)
     .upload(signedPath, stampedPdf, {
@@ -185,6 +188,7 @@ export async function signTripByToken(
       signed_pdf_url: signedPath,
     })
     .eq("id", trip.id)
+    .eq("trip_revision", revision)
     .in("status", ["pendiente", "asignado"])
     .select("id")
     .maybeSingle()
