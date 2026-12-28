@@ -43,7 +43,6 @@ export const coordinatesConfigSchema = z.object({
   /** DNI del firmante cuando es familiar/acompañante (opcional). */
   signer_dni: textFieldSchema.optional(),
   timestamp: textFieldSchema,
-  gps: textFieldSchema.optional(),
   /**
    * Desplazamientos verticales para cada ejemplar del triplicado.
    * El primero suele ser 0 (bloque superior).
@@ -81,7 +80,6 @@ export const VOUCHER_TRASLADOS_COORDINATES: CoordinatesConfig = {
   signer_dni: { x: 372, y: 614, size: 7, maxWidth: 185, maxLines: 1 },
   // Observaciones
   timestamp: { x: 95, y: 603, size: 7, maxWidth: 190, maxLines: 1 },
-  gps: { x: 290, y: 603, size: 7, maxWidth: 260, maxLines: 1 },
   section_offsets: [0, -280, -561],
 }
 
@@ -117,7 +115,6 @@ export function withSectionOffset(
     clarification: shiftText(config.clarification),
     signer_dni: config.signer_dni ? shiftText(config.signer_dni) : undefined,
     timestamp: shiftText(config.timestamp),
-    gps: config.gps ? shiftText(config.gps) : undefined,
     section_offsets: [0],
   }
 }

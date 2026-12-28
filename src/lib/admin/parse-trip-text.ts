@@ -324,7 +324,9 @@ export function parseTripText(source: string) {
   const modality: ManualTripModality | undefined = selfReturn ? "retorno_propio"
     : returnOnly ? "solo_retorno"
     : fields.intermediate_address ? "viaje_intermedio"
-    : returnTime || /\bida\s+y\s+(?:vuelta|retorno|regreso)\b/i.test(text) ? "ida_retorno_separado"
+    : returnTime || /\bida\s+y\s+(?:vuelta|retorno|regreso)\b/i.test(text)
+      // Mismo día → un enlace con dos firmas, igual que en la grilla.
+      ? returnDay === scheduledDay ? "ida_retorno" : "ida_retorno_separado"
     : undefined
 
   return {

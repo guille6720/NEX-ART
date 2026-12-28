@@ -141,7 +141,7 @@ La app queda en [http://localhost:3000](http://localhost:3000).
 Cada traslado tiene un enlace `/v/{token}` sin login. Al confirmar:
 
 1. Se descarga la plantilla de `art-templates`.
-2. `pdf-lib` estampa datos, firma y GPS opcional según `coordinates_config`.
+2. `pdf-lib` estampa los datos y una firma por tramo según `coordinates_config`.
 3. El PDF queda en `signed-vouchers/{art_id}/{año}/{mes}/{trip_id}.pdf`.
 4. El viaje pasa a `firmado` y el enlace no acepta otra firma.
 

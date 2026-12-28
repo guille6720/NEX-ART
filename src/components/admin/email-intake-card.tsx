@@ -225,8 +225,8 @@ export function EmailIntakeCard({
               required
             >
               <option value="solo_ida">Solo ida (1 voucher)</option>
-              <option value="ida_retorno">Ida y retorno (2 vouchers)</option>
-              <option value="viaje_intermedio">Viaje intermedio (3 vouchers)</option>
+              <option value="ida_retorno">Ida y retorno (2 firmas, 2 vouchers)</option>
+              <option value="viaje_intermedio">Viaje intermedio (3 firmas, 3 vouchers)</option>
             </select>
           </Field>
           <Field label="Retorno (si aplica)" htmlFor={`return-${intake.id}`}>

@@ -11,10 +11,10 @@ import {
 import { SignedState } from "@/components/signature/signed-state"
 import { TripSummary } from "@/components/signature/trip-summary"
 import { buttonVariants } from "@/components/ui/button"
-import { argentinaIsoHasClock, formatArgentina } from "@/lib/datetime"
 import { getDriverByAccessToken, isDriverAccessToken } from "@/lib/driver/access"
 import { getPublicTripByToken } from "@/lib/public/trips"
 import { isPublicTripToken } from "@/lib/public/token"
+import { signatureLegsForTrip } from "@/lib/trips/signature-legs"
 import { cn } from "cn"
 
 export const instant = false
@@ -88,8 +88,7 @@ export default async function DriverTripSignPage({
   const canSign = trip.status === "pendiente" || trip.status === "asignado"
   if (!canSign) return <InvalidTokenState />
 
-  const dualSignatures = (trip.trip_modality ?? "solo_ida") === "ida_retorno"
-  const formatWhen = (iso: string) => formatArgentina(iso, argentinaIsoHasClock(iso))
+  const legs = signatureLegsForTrip(trip)
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6 pb-12">
@@ -102,8 +101,8 @@ export default async function DriverTripSignPage({
           Firma del traslado
         </h1>
         <p className="text-sm leading-6 text-muted-foreground">
-          {dualSignatures
-            ? "Firmá ida y retorno. Al confirmar, el administrador ve los vouchers."
+          {legs.length > 1
+            ? `Firmá los ${legs.length} tramos. Al confirmar, el administrador ve los ${legs.length} vouchers.`
             : "Firmá el comprobante. Al confirmar, el administrador ve el voucher."}
         </p>
       </div>
@@ -134,22 +133,8 @@ export default async function DriverTripSignPage({
           revision={trip.trip_revision}
           patientName={trip.patient_name}
           patientDni={trip.patient_dni}
-          dualSignatures={dualSignatures}
-          outboundLabel="Ida"
-          returnLabel="Retorno"
+          legs={legs}
           afterSignHref={`/chofer/${accessToken}`}
-          outboundSummary={
-            dualSignatures
-              ? `${trip.origin_address} → ${trip.destination_address} · ${formatWhen(trip.scheduled_at)}`
-              : null
-          }
-          returnSummary={
-            dualSignatures
-              ? `${trip.destination_address} → ${trip.origin_address} · ${formatWhen(
-                  trip.return_at ?? trip.scheduled_at,
-                )}`
-              : null
-          }
         />
       )}
     </main>

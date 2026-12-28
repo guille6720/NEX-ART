@@ -31,9 +31,10 @@ export const signTripBodySchema = z
       .transform(normalizeDni)
       .refine((value) => value.length >= 6 && value.length <= 10, "El DNI del paciente tiene que tener entre 6 y 10 dígitos."),
     signature_png: signaturePngSchema,
-    /** Segunda firma (retorno) cuando el viaje es ida_retorno. */
+    /** Firma del tramo intermedio (viaje_intermedio). */
+    signature_png_intermediate: signaturePngSchema.optional().nullable(),
+    /** Firma del retorno (ida_retorno y viaje_intermedio). */
     signature_png_return: signaturePngSchema.optional().nullable(),
-    require_return_signature: z.boolean().optional().default(false),
     gps: gpsSchema.optional().default(null),
   })
   .superRefine((value, context) => {
@@ -46,13 +47,6 @@ export const signTripBodySchema = z
           message: "El DNI del acompañante tiene que tener entre 6 y 10 dígitos.",
         })
       }
-    }
-    if (value.require_return_signature && !value.signature_png_return) {
-      context.addIssue({
-        code: "custom",
-        path: ["signature_png_return"],
-        message: "Falta la firma del retorno.",
-      })
     }
   })
 

@@ -25,7 +25,8 @@ const modalityNotes: Record<ManualTripModality, string> = {
     "Un solo enlace para el chofer con dos firmas: Ida y Retorno. Se completan dos ejemplares del voucher.",
   ida_retorno_separado:
     "Se crean dos traslados con enlaces y firmas independientes. El recorrido del retorno se invierte automáticamente.",
-  viaje_intermedio: "Se completan los ejemplares de ida, tramo intermedio y retorno.",
+  viaje_intermedio: 
+    "Un solo enlace para el chofer con tres firmas: Ida, Intermedio y Retorno. Se completan los tres ejemplares del voucher.",
 }
 
 export function ManualTripForm({

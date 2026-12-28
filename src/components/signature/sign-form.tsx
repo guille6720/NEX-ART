@@ -6,6 +6,7 @@ import { SignaturePad, type SignaturePadHandle } from "@/components/signature/si
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import type { SignatureLeg } from "@/lib/trips/signature-legs"
 import type { SignerRelation } from "@/types/database"
 
 const localDemo = process.env.NEXT_PUBLIC_NEX_ART_LOCAL_DEMO === "1"
@@ -15,35 +16,25 @@ export function SignForm({
   revision,
   patientName,
   patientDni,
-  dualSignatures = false,
-  outboundLabel = "Ida",
-  returnLabel = "Retorno",
-  outboundSummary,
-  returnSummary,
+  legs,
   afterSignHref,
 }: {
   token: string
   revision: number
   patientName: string
   patientDni?: string | null
-  /** Ida + retorno en el mismo enlace (modality ida_retorno). */
-  dualSignatures?: boolean
-  outboundLabel?: string
-  returnLabel?: string
-  outboundSummary?: string | null
-  returnSummary?: string | null
+  /** Un casillero de firma por tramo: ida, intermedio (si hay) y retorno. */
+  legs: SignatureLeg[]
   /** Si está, navega ahí después de firmar (app del chofer). */
   afterSignHref?: string | null
 }) {
   const router = useRouter()
-  const outboundPadRef = useRef<SignaturePadHandle | null>(null)
-  const returnPadRef = useRef<SignaturePadHandle | null>(null)
+  const padRefs = useRef<(SignaturePadHandle | null)[]>([])
   const [relation, setRelation] = useState<SignerRelation>("titular")
   const [signerName, setSignerName] = useState(patientName)
   const [signerDni, setSignerDni] = useState("")
   const [patientDniValue, setPatientDniValue] = useState(patientDni ?? "")
-  const [emptyOutbound, setEmptyOutbound] = useState(true)
-  const [emptyReturn, setEmptyReturn] = useState(true)
+  const [signed, setSigned] = useState<Record<number, boolean>>({})
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
@@ -86,15 +77,14 @@ export function SignForm({
 
   async function submit() {
     setError(null)
-    const signature = outboundPadRef.current?.toPngDataUrl()
-    if (!signature) {
-      setError(`Falta la firma de ${outboundLabel.toLowerCase()}.`)
-      return
-    }
-    const returnSignature = dualSignatures ? returnPadRef.current?.toPngDataUrl() : null
-    if (dualSignatures && !returnSignature) {
-      setError(`Falta la firma de ${returnLabel.toLowerCase()}.`)
-      return
+    const signatures: string[] = []
+    for (const [index, leg] of legs.entries()) {
+      const signature = padRefs.current[index]?.toPngDataUrl()
+      if (!signature) {
+        setError(`Falta la firma de ${leg.label.toLowerCase()}.`)
+        return
+      }
+      signatures.push(signature)
     }
     if (!signerName.trim()) {
       setError("Ingresá el nombre de quien firma.")
@@ -121,9 +111,9 @@ export function SignForm({
           signer_name: signerName.trim(),
           signer_dni: relation === "familiar_acompanante" ? signerDni : null,
           patient_dni: patientDniValue,
-          signature_png: signature,
-          signature_png_return: dualSignatures ? returnSignature : null,
-          require_return_signature: dualSignatures,
+          signature_png: signatures[0],
+          signature_png_intermediate: signatures.length === 3 ? signatures[1] : null,
+          signature_png_return: signatures.length > 1 ? signatures[signatures.length - 1] : null,
           gps,
         }),
       })
@@ -150,7 +140,7 @@ export function SignForm({
     }
   }
 
-  const canSubmit = !pending && !emptyOutbound && (!dualSignatures || !emptyReturn)
+  const canSubmit = !pending && legs.every((_, index) => signed[index])
 
   return (
     <div className="grid gap-5">
@@ -228,23 +218,22 @@ export function SignForm({
         </div>
       ) : null}
 
-      <div className="grid gap-2">
-        <p className="text-sm font-semibold">Firma {outboundLabel}</p>
-        {outboundSummary ? (
-          <p className="text-xs leading-5 text-muted-foreground">{outboundSummary}</p>
-        ) : null}
-        <SignaturePad ref={outboundPadRef} onEmptyChange={setEmptyOutbound} />
-      </div>
-
-      {dualSignatures ? (
-        <div className="grid gap-2">
-          <p className="text-sm font-semibold">Firma {returnLabel}</p>
-          {returnSummary ? (
-            <p className="text-xs leading-5 text-muted-foreground">{returnSummary}</p>
+      {legs.map((leg, index) => (
+        <div key={leg.label} className="grid gap-2">
+          <p className="text-sm font-semibold">Firma {leg.label}</p>
+          {leg.summary ? (
+            <p className="text-xs leading-5 text-muted-foreground">{leg.summary}</p>
           ) : null}
-          <SignaturePad ref={returnPadRef} onEmptyChange={setEmptyReturn} />
+          <SignaturePad
+            ref={(pad) => {
+              padRefs.current[index] = pad
+            }}
+            onEmptyChange={(isEmpty) =>
+              setSigned((current) => ({ ...current, [index]: !isEmpty }))
+            }
+          />
         </div>
-      ) : null}
+      ))}
 
       {error ? (
         <p className="rounded-xl border-2 border-red-700 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
@@ -261,9 +250,11 @@ export function SignForm({
       >
         {pending
           ? "Confirmando…"
-          : dualSignatures
-            ? "Confirmar ida y retorno"
-            : "Confirmar y finalizar viaje"}
+          : legs.length === 3
+            ? "Confirmar los 3 tramos"
+            : legs.length === 2
+              ? "Confirmar ida y retorno"
+              : "Confirmar y finalizar viaje"}
       </Button>
       {!localDemo && (
         <p className="text-xs leading-5 text-muted-foreground">

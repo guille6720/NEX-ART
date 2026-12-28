@@ -42,10 +42,8 @@ export type StampTripInput = {
   signerName: string
   signerRelation: SignerRelation
   signerDni?: string | null
-  gpsCoords: string | null
-  signaturePng: Uint8Array
-  /** Firma del retorno; si falta se reutiliza signaturePng. */
-  returnSignaturePng?: Uint8Array | null
+  /** Una firma por tramo, en el orden de buildTripLegs. */
+  signaturePngs: Uint8Array[]
 }
 
 /**
@@ -87,16 +85,16 @@ export async function stampTripVoucher(input: StampTripInput) {
   const returnAt = isReturnOnly ? input.scheduledAt : input.returnAt
   const returnTime =
     returnAt && argentinaIsoHasClock(returnAt) ? splitArgentinaDateTime(returnAt).time : ""
-  const outboundSignature = await pdf.embedPng(input.signaturePng)
-  const returnSignature = input.returnSignaturePng?.byteLength
-    ? await pdf.embedPng(input.returnSignaturePng)
-    : outboundSignature
+  if (input.signaturePngs.length !== legs.length) {
+    throw new Error("Falta la firma de alguno de los tramos.")
+  }
+  const signatures = await Promise.all(input.signaturePngs.map((png) => pdf.embedPng(png)))
   const hasPrintedDateSlashes =
     createHash("sha256").update(input.templateBytes).digest("hex") ===
     VOUCHER_WITH_PRINTED_DATE_SLASHES_SHA256
 
   offsets.forEach((offsetY, index) => {
-    const leg = legs[index] ?? legs[legs.length - 1]
+    const leg = legs[index]
     if (!leg) return
     const coords = withSectionOffset(base, offsetY)
     const isReturnLeg = leg.label === "Retorno" || (modality === "ida_retorno" && index === 1)
@@ -107,7 +105,7 @@ export async function stampTripVoucher(input: StampTripInput) {
       outboundTime,
       returnTime,
       isReturnOnly,
-      signatureImage: isReturnLeg ? returnSignature : outboundSignature,
+      signatureImage: signatures[index],
       hasPrintedDateSlashes,
     })
   })
@@ -181,10 +179,6 @@ function stampSection(
 
   if (coords.signer_dni && input.signerRelation === "familiar_acompanante" && input.signerDni) {
     drawField(page, font, coords.signer_dni, sanitizePdfText(`DNI ${input.signerDni}`))
-  }
-
-  if (input.gpsCoords && coords.gps) {
-    drawField(page, font, coords.gps, sanitizePdfText(`GPS ${input.gpsCoords}`))
   }
 
   drawEmbeddedSignature(page, coords.signature_img, extras.signatureImage)

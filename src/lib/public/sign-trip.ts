@@ -101,32 +101,31 @@ export async function signTripByToken(
   const signerName = body.signer_name.trim()
   const coordinates = parseCoordinates(art.coordinates_config)
 
-  let signaturePng: Uint8Array
-  try {
-    signaturePng = decodePngDataUrl(body.signature_png)
-  } catch {
-    return { ok: false, status: 400, error: "La firma no es un PNG válido." }
+  // La cantidad de firmas la decide la modalidad guardada, no lo que mande el celular.
+  const modality = trip.trip_modality ?? "solo_ida"
+  const requiredSignatures: { name: string; dataUrl: string | null | undefined }[] = [
+    { name: "La firma", dataUrl: body.signature_png },
+  ]
+  if (modality === "viaje_intermedio") {
+    requiredSignatures.push({
+      name: "La firma del tramo intermedio",
+      dataUrl: body.signature_png_intermediate,
+    })
+  }
+  if (modality === "viaje_intermedio" || modality === "ida_retorno") {
+    requiredSignatures.push({ name: "La firma del retorno", dataUrl: body.signature_png_return })
   }
 
-  if (signaturePng.byteLength < 80 || !assertPngMagic(signaturePng)) {
-    return { ok: false, status: 400, error: "La firma está vacía o no es un PNG válido." }
-  }
-
-  const needsReturnSignature =
-    body.require_return_signature || (trip.trip_modality ?? "solo_ida") === "ida_retorno"
-  let returnSignaturePng: Uint8Array | null = null
-  if (needsReturnSignature) {
-    if (!body.signature_png_return) {
-      return { ok: false, status: 400, error: "Falta la firma del retorno." }
+  const signaturePngs: Uint8Array[] = []
+  for (const { name, dataUrl } of requiredSignatures) {
+    if (!dataUrl) {
+      return { ok: false, status: 400, error: `${name} falta. Volvé a abrir el enlace y firmá todos los tramos.` }
     }
-    try {
-      returnSignaturePng = decodePngDataUrl(body.signature_png_return)
-    } catch {
-      return { ok: false, status: 400, error: "La firma del retorno no es un PNG válido." }
+    const png = decodePngDataUrl(dataUrl)
+    if (png.byteLength < 80 || !assertPngMagic(png)) {
+      return { ok: false, status: 400, error: `${name} está vacía o no es un PNG válido.` }
     }
-    if (returnSignaturePng.byteLength < 80 || !assertPngMagic(returnSignaturePng)) {
-      return { ok: false, status: 400, error: "La firma del retorno está vacía o no es válida." }
-    }
+    signaturePngs.push(png)
   }
 
   let stampedPdf: Uint8Array
@@ -140,7 +139,7 @@ export async function signTripByToken(
       orderNumber: trip.order_number,
       returnOrderNumber: trip.return_order_number,
       includeItem: trip.include_item ?? false,
-      tripModality: trip.trip_modality ?? "solo_ida",
+      tripModality: modality,
       originAddress: trip.origin_address,
       destinationAddress: trip.destination_address,
       intermediateAddress: trip.intermediate_address,
@@ -149,9 +148,7 @@ export async function signTripByToken(
       signerName,
       signerRelation: body.signer_relation,
       signerDni,
-      gpsCoords,
-      signaturePng,
-      returnSignaturePng,
+      signaturePngs,
     })
   } catch (stampError) {
     const message =
