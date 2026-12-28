@@ -111,6 +111,30 @@ export function formatArgentina(iso: string, withTime = true) {
   }).format(date)
 }
 
+/** Fecha en palabras y hora separada, para destacar el turno. `time` es null si no se cargó hora. */
+export function argentinaTurn(iso: string, weekday: "long" | "short" = "long") {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return { day: iso, time: null }
+
+  const day = new Intl.DateTimeFormat("es-AR", {
+    timeZone: APP_TIME_ZONE,
+    weekday,
+    day: "numeric",
+    month: weekday,
+  }).format(date)
+  const time = new Intl.DateTimeFormat("es-AR", {
+    timeZone: APP_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date)
+
+  return {
+    day: (day.charAt(0).toUpperCase() + day.slice(1)).replace(",", ""),
+    time: argentinaIsoHasClock(iso) ? time : null,
+  }
+}
+
 export function argentinaDayStartIso(date: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
   if (!match) return null

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0f172a",
+  themeColor: "#0b4fcf",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -25,7 +25,7 @@ export default function DriverAppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <RegisterServiceWorker />
-      <header className="border-b border-neutral-200 bg-white">
+      <header className="border-b bg-white">
         <div className="mx-auto w-full max-w-md px-4 py-2">
           <NexArtLogo />
         </div>

@@ -99,13 +99,10 @@ export default async function PublicSignPage({
     <PublicShell>
       <div className="grid gap-5">
         <header className="grid gap-1">
-          <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Firma del traslado
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
-            {trip.patient_name}
           </h1>
-          <p className="text-sm leading-6 text-neutral-600">
+          <p className="text-sm leading-6 text-muted-foreground">
             {dualSignatures
               ? "Este viaje tiene ida y retorno: firmá los dos tramos en este enlace."
               : "Confirmá el viaje y registrá la firma del paciente o de su acompañante."}
@@ -165,9 +162,13 @@ export default async function PublicSignPage({
 
 function PublicShell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="min-h-full bg-neutral-100 text-neutral-950">
+    <main>
+      <header className="border-b bg-white">
+        <div className="mx-auto w-full max-w-md px-4 py-2">
+          <NexArtLogo />
+        </div>
+      </header>
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6 pb-10">
-        <NexArtLogo />
         {children}
       </div>
     </main>

@@ -32,9 +32,9 @@ export function InstallHint() {
   if (installed) return null
 
   return (
-    <div className="rounded-2xl border-2 border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-700">
-      <p className="font-semibold text-neutral-950">Instalá la app en el celular</p>
-      <p className="mt-1 text-xs leading-5 text-neutral-500">
+    <div className="rounded-2xl border bg-card px-4 py-3 text-sm shadow-sm">
+      <p className="font-semibold">Instalá la app en el celular</p>
+      <p className="mt-1 text-sm leading-5 text-muted-foreground">
         En Android: menú del navegador → “Instalar app” o “Agregar a pantalla de inicio”. En iPhone:
         Compartir → “Agregar a pantalla de inicio”.
       </p>

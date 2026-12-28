@@ -1,10 +1,6 @@
-import { argentinaIsoHasClock, formatArgentina } from "@/lib/datetime"
+import { TurnHighlight } from "@/components/turn-highlight"
 import { TRIP_MODALITY_LABELS } from "@/lib/constants"
 import type { TripModality } from "@/types/database"
-
-function formatTripWhen(iso: string) {
-  return formatArgentina(iso, argentinaIsoHasClock(iso))
-}
 
 export function TripSummary({
   artName,
@@ -34,13 +30,6 @@ export function TripSummary({
   returnAt?: string | null
 }) {
   const modality = tripModality ?? "solo_ida"
-  const scheduledLabel = modality === "solo_retorno"
-    ? argentinaIsoHasClock(scheduledAt)
-      ? "Fecha / Hora retorno"
-      : "Fecha retorno"
-    : argentinaIsoHasClock(scheduledAt)
-      ? "Fecha / Hora ida"
-      : "Fecha ida"
   const orderRows =
     modality === "ida_retorno" && (orderNumber || returnOrderNumber)
       ? [
@@ -63,7 +52,6 @@ export function TripSummary({
     ...orderRows,
     { label: "Tipo de viaje", value: TRIP_MODALITY_LABELS[modality] },
     ...(claimNumber ? [{ label: "Nº de Siniestro", value: claimNumber }] : []),
-    { label: "Apellido y Nombre", value: patientName },
     {
       label: "DNI/CUIL/CUIT",
       value: patientDni?.trim() ? patientDni : "Se completa al firmar",
@@ -73,32 +61,27 @@ export function TripSummary({
       ? [{ label: "Parada intermedia", value: intermediateAddress }]
       : []),
     { label: "Destino del viaje", value: destinationAddress },
-    { label: scheduledLabel, value: formatTripWhen(scheduledAt) },
-    ...(returnAt
-      ? [
-          {
-            label: argentinaIsoHasClock(returnAt) ? "Hora retorno" : "Fecha retorno",
-            value: formatTripWhen(returnAt),
-          },
-        ]
-      : []),
   ]
 
   return (
-    <dl className="overflow-hidden rounded-2xl border-2 border-foreground/15 bg-white">
-      {rows.map((row) => (
-        <div
-          key={row.label}
-          className="grid gap-0.5 border-b border-foreground/10 px-4 py-3 last:border-b-0"
-        >
-          <dt className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
-            {row.label}
-          </dt>
-          <dd className="text-base leading-snug font-semibold text-neutral-950 break-words">
-            {row.value}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <TurnHighlight
+        iso={scheduledAt}
+        label={modality === "solo_retorno" ? "Turno de retorno" : "Turno"}
+      />
+      {returnAt ? <TurnHighlight iso={returnAt} label="Retorno" tone="soft" /> : null}
+      <div className="border-b px-4 py-4">
+        <p className="text-sm font-medium text-muted-foreground">Paciente</p>
+        <p className="text-2xl leading-tight font-bold break-words">{patientName}</p>
+      </div>
+      <dl>
+        {rows.map((row) => (
+          <div key={row.label} className="grid gap-0.5 border-b px-4 py-3 last:border-b-0">
+            <dt className="text-sm text-muted-foreground">{row.label}</dt>
+            <dd className="text-base leading-snug font-medium break-words">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }

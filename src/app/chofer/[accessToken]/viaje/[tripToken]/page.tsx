@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { connection } from "next/server"
+import { ArrowLeft } from "lucide-react"
 import { SignForm } from "@/components/signature/sign-form"
 import { ConfirmReceipt } from "@/components/driver/confirm-receipt"
 import {
@@ -9,10 +10,12 @@ import {
 } from "@/components/signature/status-panels"
 import { SignedState } from "@/components/signature/signed-state"
 import { TripSummary } from "@/components/signature/trip-summary"
+import { buttonVariants } from "@/components/ui/button"
 import { argentinaIsoHasClock, formatArgentina } from "@/lib/datetime"
 import { getDriverByAccessToken, isDriverAccessToken } from "@/lib/driver/access"
 import { getPublicTripByToken } from "@/lib/public/trips"
 import { isPublicTripToken } from "@/lib/public/token"
+import { cn } from "cn"
 
 export const instant = false
 
@@ -35,7 +38,7 @@ export default async function DriverTripSignPage({
   if (!view || view.trip.driver_id !== driver.id) {
     return (
       <main className="mx-auto max-w-md px-4 py-10">
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-muted-foreground">
           Este viaje no está asignado a tu usuario.{" "}
           <Link className="underline" href={`/chofer/${accessToken}`}>
             Volver a mis viajes
@@ -91,13 +94,14 @@ export default async function DriverTripSignPage({
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6 pb-12">
       <div className="grid gap-1">
-        <Link href={`/chofer/${accessToken}`} className="text-sm font-medium text-neutral-600 underline">
-          ← Mis viajes
+        <Link href={`/chofer/${accessToken}`} className={cn(buttonVariants({ variant: "outline" }), "mb-2 justify-self-start")}>
+          <ArrowLeft aria-hidden />
+          Mis viajes
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
-          {trip.patient_name}
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Firma del traslado
         </h1>
-        <p className="text-sm leading-6 text-neutral-600">
+        <p className="text-sm leading-6 text-muted-foreground">
           {dualSignatures
             ? "Firmá ida y retorno. Al confirmar, el administrador ve los vouchers."
             : "Firmá el comprobante. Al confirmar, el administrador ve el voucher."}
@@ -155,7 +159,7 @@ export default async function DriverTripSignPage({
 function BackLink({ accessToken }: { accessToken: string }) {
   return (
     <p className="mt-6 text-center text-sm">
-      <Link href={`/chofer/${accessToken}`} className="font-medium underline">
+      <Link href={`/chofer/${accessToken}`} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}>
         Volver a mis viajes
       </Link>
     </p>

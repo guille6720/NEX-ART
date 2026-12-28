@@ -34,21 +34,22 @@ export default async function DriverHomePage({
   const { pending, done } = await listDriverTrips(driver.id)
 
   return (
-    <main className="min-h-full bg-neutral-100 text-neutral-950">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6 pb-12">
-        <header className="grid gap-1">
-          <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
-            App del chofer
+    <main>
+      <header className="scene-hero px-4 pt-5">
+        <div className="mx-auto grid w-full max-w-md gap-1">
+          <h1 className="text-2xl font-bold">Hola, {driver.name}</h1>
+          <p className="text-base">
+            {pending.length === 0
+              ? "No tenés viajes pendientes"
+              : pending.length === 1
+                ? "Tenés 1 viaje para hacer"
+                : `Tenés ${pending.length} viajes para hacer`}
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight">{driver.name}</h1>
-          <p className="text-sm leading-6 text-neutral-600">
-            Acá ves los viajes que te asignan. Cuando firmás, el administrador recibe el voucher
-            confirmado.
-          </p>
-        </header>
-
-        <InstallHint />
+        </div>
+      </header>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-5 pb-12">
         <DriverTripList accessToken={accessToken} pending={pending} done={done} />
+        <InstallHint />
       </div>
     </main>
   )
@@ -57,8 +58,8 @@ export default async function DriverHomePage({
 function DriverError({ title, body }: { title: string; body: string }) {
   return (
     <main className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center gap-3 px-4 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">{title}</h1>
-      <p className="text-sm leading-6 text-neutral-600">{body}</p>
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <p className="text-sm leading-6 text-muted-foreground">{body}</p>
     </main>
   )
 }

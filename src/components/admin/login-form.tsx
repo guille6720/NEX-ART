@@ -19,7 +19,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </Field>
       {state?.ok === false ? <p role="alert" className="text-sm text-destructive">{state.error}</p> : null}
-      <Button type="submit" className="h-9" disabled={pending}>
+      <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Ingresando…" : "Ingresar"}
       </Button>
     </form>

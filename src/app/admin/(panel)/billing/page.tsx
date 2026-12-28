@@ -81,7 +81,7 @@ export default async function BillingPage({
         ) : null}
       </div>
 
-      <form action="/admin/billing" className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-6">
+      <form action="/admin/billing" className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Mes rápido" htmlFor="month">
           <Input id="month" name="month" type="month" defaultValue={monthValue} />
         </Field>

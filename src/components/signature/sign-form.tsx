@@ -155,41 +155,41 @@ export function SignForm({
   return (
     <div className="grid gap-5">
       <div className="grid gap-1.5">
-        <Label htmlFor="patient_dni" className="text-neutral-900">
+        <Label htmlFor="patient_dni">
           DNI del paciente
         </Label>
         <Input
           id="patient_dni"
           value={patientDniValue}
           onChange={(event) => setPatientDniValue(event.target.value)}
-          className="h-12 border-2 border-neutral-300 bg-white text-base"
+          className="h-12 border-2 border-input bg-card text-base"
           inputMode="numeric"
           autoComplete="off"
           placeholder="Completá o corregí el DNI"
           required
         />
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-muted-foreground">
           Podés cargarlo o modificarlo acá si vino vacío o incorrecto.
         </p>
       </div>
 
       <fieldset className="grid gap-2">
-        <legend className="text-sm font-semibold text-neutral-900">¿Quién firma?</legend>
-        <label className="flex min-h-12 items-center gap-3 rounded-xl border-2 border-neutral-300 bg-white px-3 py-2 has-[:checked]:border-neutral-950">
+        <legend className="text-sm font-semibold">¿Quién firma?</legend>
+        <label className="flex min-h-12 items-center gap-3 rounded-xl border-2 border-input bg-card px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-secondary">
           <input
             type="radio"
             name="signer_relation"
-            className="size-5 accent-neutral-950"
+            className="size-5 accent-primary"
             checked={relation === "titular"}
             onChange={() => onRelationChange("titular")}
           />
           <span className="text-sm font-medium">Firma el paciente titular</span>
         </label>
-        <label className="flex min-h-12 items-center gap-3 rounded-xl border-2 border-neutral-300 bg-white px-3 py-2 has-[:checked]:border-neutral-950">
+        <label className="flex min-h-12 items-center gap-3 rounded-xl border-2 border-input bg-card px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-secondary">
           <input
             type="radio"
             name="signer_relation"
-            className="size-5 accent-neutral-950"
+            className="size-5 accent-primary"
             checked={relation === "familiar_acompanante"}
             onChange={() => onRelationChange("familiar_acompanante")}
           />
@@ -198,14 +198,14 @@ export function SignForm({
       </fieldset>
 
       <div className="grid gap-1.5">
-        <Label htmlFor="signer_name" className="text-neutral-900">
+        <Label htmlFor="signer_name">
           Nombre / aclaración
         </Label>
         <Input
           id="signer_name"
           value={signerName}
           onChange={(event) => setSignerName(event.target.value)}
-          className="h-12 border-2 border-neutral-300 bg-white text-base"
+          className="h-12 border-2 border-input bg-card text-base"
           autoComplete="name"
           required
         />
@@ -213,14 +213,14 @@ export function SignForm({
 
       {relation === "familiar_acompanante" ? (
         <div className="grid gap-1.5">
-          <Label htmlFor="signer_dni" className="text-neutral-900">
+          <Label htmlFor="signer_dni">
             DNI de quien firma
           </Label>
           <Input
             id="signer_dni"
             value={signerDni}
             onChange={(event) => setSignerDni(event.target.value)}
-            className="h-12 border-2 border-neutral-300 bg-white text-base"
+            className="h-12 border-2 border-input bg-card text-base"
             inputMode="numeric"
             autoComplete="off"
             required
@@ -229,18 +229,18 @@ export function SignForm({
       ) : null}
 
       <div className="grid gap-2">
-        <p className="text-sm font-semibold text-neutral-900">Firma {outboundLabel}</p>
+        <p className="text-sm font-semibold">Firma {outboundLabel}</p>
         {outboundSummary ? (
-          <p className="text-xs leading-5 text-neutral-500">{outboundSummary}</p>
+          <p className="text-xs leading-5 text-muted-foreground">{outboundSummary}</p>
         ) : null}
         <SignaturePad ref={outboundPadRef} onEmptyChange={setEmptyOutbound} />
       </div>
 
       {dualSignatures ? (
         <div className="grid gap-2">
-          <p className="text-sm font-semibold text-neutral-900">Firma {returnLabel}</p>
+          <p className="text-sm font-semibold">Firma {returnLabel}</p>
           {returnSummary ? (
-            <p className="text-xs leading-5 text-neutral-500">{returnSummary}</p>
+            <p className="text-xs leading-5 text-muted-foreground">{returnSummary}</p>
           ) : null}
           <SignaturePad ref={returnPadRef} onEmptyChange={setEmptyReturn} />
         </div>
@@ -254,7 +254,8 @@ export function SignForm({
 
       <Button
         type="button"
-        className="h-12 text-base"
+        size="lg"
+        className="h-14 text-lg"
         disabled={!canSubmit}
         onClick={submit}
       >
@@ -265,7 +266,7 @@ export function SignForm({
             : "Confirmar y finalizar viaje"}
       </Button>
       {!localDemo && (
-        <p className="text-xs leading-5 text-neutral-500">
+        <p className="text-xs leading-5 text-muted-foreground">
           Al confirmar pedimos la ubicación del celular. Si la denegás, el viaje igual se firma.
         </p>
       )}

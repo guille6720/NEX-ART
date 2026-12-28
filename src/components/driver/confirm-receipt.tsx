@@ -19,8 +19,8 @@ export function ConfirmReceipt({ driverAccess, tripAccess, revision, receivedAt,
   }
 
   return (
-    <form action={action} className="grid justify-items-start gap-2">
-      <Button type="submit" variant="outline" disabled={pending}>{pending ? "Confirmando…" : "Confirmar recepción"}</Button>
+    <form action={action} className="grid gap-2">
+      <Button type="submit" variant="outline" size="lg" disabled={pending}>{pending ? "Confirmando…" : "Confirmar recepción"}</Button>
       {state?.ok === false ? <p role="alert" className="text-sm text-red-700">{state.error}</p> : null}
     </form>
   )
